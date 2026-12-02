@@ -8,8 +8,8 @@ export const examples = [
 export const unitBytes = (index, base) => index === 0 ? 1/8 : base ** (index - 1);
 export function mount(root) {
   root.innerHTML = `<section class="panel stack"><h2>データのまとまりを観察</h2><div class="controls"><label>単位系<select id="base"><option value="1000">10進（KB・MB）</option><option value="1024">2進（KiB・MiB）</option></select></label><label>観察する単位<select id="unit"></select></label><button id="unit-down">小さい単位へ</button><button id="unit-up">大きい単位へ</button></div><div class="unit-tiles" aria-hidden="true"></div><output id="unit-label"></output></section>
-  <section class="panel"><h2>身近なデータの容量</h2><p class="hint">写真・音楽・動画は条件を仮定した概算です。</p><div class="table-wrap"><table><thead><tr><th>データ</th><th>容量</th><th>計算条件</th></tr></thead><tbody></tbody></table></div></section>
-  <section class="panel stack"><h2>保存できる量を計算</h2><div class="controls"><label>容量<input id="capacity" type="number" min="0" max="1000000" value="128"></label><label>単位<select id="capacity-unit"></select></label><label>データの種類<select id="data-type">${options(examples.slice(0,8).map(([name],i)=>[i,name]),4)}</select></label></div><output id="capacity-result" class="readout"></output></section>`;
+  <section class="panel stack"><h2>保存できる量を計算</h2><div class="controls"><label>容量<input id="capacity" type="number" min="0" max="1000000" value="128"></label><label>単位<select id="capacity-unit"></select></label><label>データの種類<select id="data-type">${options(examples.slice(0,8).map(([name],i)=>[i,name]),4)}</select></label></div><output id="capacity-result" class="readout"></output></section>
+  <section class="panel capacity-examples"><h2>身近なデータの容量</h2><p class="hint">写真・音楽・動画は条件を仮定した概算です。</p><div class="table-wrap"><table><thead><tr><th>データ</th><th>容量</th><th>計算条件</th></tr></thead><tbody></tbody></table></div></section>`;
   const get = id => root.querySelector('#'+id);
   let base = 1000;
   function units() { return ['bit','B',...(base === 1000 ? ['KB','MB','GB','TB'] : ['KiB','MiB','GiB','TiB'])]; }

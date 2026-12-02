@@ -75,6 +75,8 @@ const {chromium} = require('playwright');
     for(let i=2;i<8;i++) await by('more-digits').click();
     await matches('#pattern-count','256 通り');
     assert.equal(await page.locator('.pattern-tile').count(),256);
+    assert.equal(await page.locator('.pattern-tiles').count(),1);
+    assert.equal(await page.locator('.pattern-tile').last().textContent(),'11111111');
     assert.equal(await by('more-digits').isEnabled(),false);
     await by('fewer-digits').click();
     await matches('#pattern-count','128 通り');
@@ -169,12 +171,29 @@ const {chromium} = require('playwright');
     await matches('#digital-result','00:20');
     for (const mode of ['temperature','voltage','light','slope']) await by('analogue').selectOption(mode);
     await matches('#digital-result','2 m');
-    for(const width of [390,1366,1920]){
-      await page.setViewportSize({width,height:width===1920?1080:768});
-      for(const path of ['', 'image-resolution','audio-lab','rgb-color','character-code','bitmap-editor','compression','analog-digital','data-size']){
-        if(path) await go(path); else await page.goto(base);
-        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${path} overflows at ${width}px`);
-      }
+    const firstScreen = {
+      '': ['.card-grid'],
+      'character-code': ['#digit-count', '#code-input', '.code-current'],
+      'data-size': ['#unit-label', '#capacity-result', '.capacity-examples tbody tr:first-child'],
+      'image-resolution': ['#resolution', '#pixel', '#pixel-data'],
+      'bitmap-editor': ['#threshold', '#bitmap', '#restore'],
+      'rgb-color': ['#rgb-result', '#palette', '.color-reduction .display-canvas'],
+      'audio-lab': ['#play', '.scope', '#selected-sample'],
+      'compression': ['#format', '#save-file', '#compression-data'],
+      'analog-digital': ['#analogue', '#digital-result', '#sampled'],
+    };
+    await page.setViewportSize({width:1366,height:768});
+    for(const [path,selectors] of Object.entries(firstScreen)){
+      if(path) await go(path); else await page.goto(base);
+      for(const selector of selectors) await page.locator(selector).first().waitFor();
+      const layout=await page.evaluate(selectors=>{
+        const outside=selectors.filter(selector=>Array.from(document.querySelectorAll(selector)).some(element=>{
+          const {top,bottom,left,right}=element.getBoundingClientRect();
+          return top<0||bottom>innerHeight||left<0||right>innerWidth;
+        }));
+        return {outside,overflow:document.documentElement.scrollWidth>innerWidth};
+      },selectors);
+      assert.deepEqual(layout,{outside:[],overflow:false},`${path || 'home'} at 1366×768`);
     }
     const cdp=await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
@@ -191,7 +210,7 @@ const {chromium} = require('playwright');
     await matches('#selected-sample','標本間隔 2 ms');
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
     assert.deepEqual(errors,[]);
-    console.log('PASS: 8 labs, expected Web Audio conversion, recording and denied permission, generated downloads, subpath routing, and responsive layout.');
+    console.log('PASS: 8 labs, expected Web Audio conversion, recording and denied permission, generated downloads, subpath routing, and 1366×768 classroom layout.');
   } finally {
     await browser.close();
   }

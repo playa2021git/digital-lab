@@ -28,40 +28,27 @@ function visibleChar(character) {
 function mountPatterns(root) {
   const less = root.querySelector('#fewer-digits');
   const more = root.querySelector('#more-digits');
-  const patternGroups = root.querySelector('.pattern-groups');
+  const tiles = root.querySelector('.pattern-tiles');
   let digits = 1;
 
   function render() {
     const total = 2 ** digits;
-    patternGroups.classList.toggle('pattern-groups-roomy', digits <= 4);
+    tiles.classList.toggle('pattern-tiles-roomy', digits <= 4);
     root.querySelector('#digit-count').textContent = digits + ' 桁';
     root.querySelector('#pattern-count').textContent = number(total) + ' 通り';
-    root.querySelector('#pattern-rule').textContent = digits === 1
-      ? '1桁なら、0か1の2通り。'
-      : `左の桁が0のときに ${number(total / 2)} 通り、1のときにも ${number(total / 2)} 通り。`;
     const next = digits === 8 ? '1桁増えるたびに、区別できる組み合わせは2倍になります。'
       : `もう1桁足すと、${number(total)} 通りから ${number(total * 2)} 通りに。`;
     root.querySelector('#next-count').textContent = next;
     less.disabled = digits === 1;
     more.disabled = digits === 8;
 
-    patternGroups.replaceChildren(...[0, 1].map(leading => {
-      const group = document.createElement('section');
-      const title = document.createElement('h3');
-      title.textContent = digits === 1 ? String(leading) : `左の桁が ${leading}`;
-      const tiles = document.createElement('div');
-      tiles.className = 'pattern-tiles';
-      for (let i = 0; i < total / 2; i++) {
-        const tile = document.createElement('span');
-        tile.className = 'pattern-tile';
-        const first = document.createElement('b');
-        first.textContent = leading;
-        tile.append(first, digits > 1 ? binary(i, digits - 1) : '');
-        tiles.append(tile);
-      }
-      group.append(title, tiles);
-      return group;
+    tiles.replaceChildren(...Array.from({length: total}, (_, i) => {
+      const tile = document.createElement('li');
+      tile.className = 'pattern-tile';
+      tile.textContent = binary(i, digits);
+      return tile;
     }));
+    tiles.parentElement.scrollTop = 0;
   }
   less.onclick = () => { digits--; render(); };
   more.onclick = () => { digits++; render(); };
@@ -77,10 +64,10 @@ export function mount(root) {
       </div><div class="binary-switch" aria-label="1桁で区別できる2つの状態"><div><strong>0</strong><span>オフ</span></div><div><strong>1</strong><span>オン</span></div></div></div>
       <div class="pattern-toolbar">
         <div class="digit-controls" aria-label="桁数を変更"><button id="fewer-digits" aria-label="1桁減らす">−</button><strong id="digit-count"></strong><button id="more-digits" aria-label="1桁増やす">＋</button></div>
-        <div class="pattern-result" aria-live="polite"><strong id="pattern-count"></strong><span id="pattern-rule"></span></div>
+        <div class="pattern-result" aria-live="polite"><strong id="pattern-count"></strong></div>
+        <p class="binary-tip" id="next-count"></p>
       </div>
-      <div class="pattern-scroll" tabindex="0" role="region" aria-label="0と1の組み合わせ一覧"><div class="pattern-groups"></div></div>
-      <p class="binary-tip" id="next-count"></p>
+      <div class="pattern-scroll" tabindex="0" role="region" aria-label="0と1の組み合わせ一覧"><ol class="pattern-tiles"></ol></div>
     </section>
     <section class="panel stack code-lesson" aria-labelledby="code-heading">
       <div><h2 id="code-heading"><span class="lesson-step">2</span> 0と1の並びに、文字を割り当てる</h2>

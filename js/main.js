@@ -85,10 +85,11 @@ async function route(reset = false) {
   current = id;
   const [, title, , , intro, explanation, advanced, missions] = labs[index];
   document.title = `${title} | DIGITAL LAB`;
-  app.innerHTML = `<a class="back" href="#labs">← 実験室一覧</a>
-    <div class="lab-heading"><div><span class="lab-number">LAB ${String(index+1).padStart(2,'0')}</span><h1 tabindex="-1">${title}</h1></div><button id="reset" type="button">↻ リセット</button></div>
+  app.innerHTML = `<div class="lab-heading">
+    <div><div class="lab-meta"><a class="back" href="#labs">← 実験室一覧</a><span class="lab-number">LAB ${String(index+1).padStart(2,'0')}</span></div><h1 tabindex="-1">${title}</h1></div>
+    <button id="reset" type="button">↻ リセット</button></div>
     <p class="intro"><strong>まず触ってみよう</strong>　${intro}</p>
-    <div id="experiment" class="stack" aria-label="実験操作"></div>
+    <div id="experiment" class="stack" data-lab="${id}" aria-label="実験操作"></div>
     <section class="panel help"><details><summary>何が起きているのだろう</summary><p>${explanation}</p></details>
     <details><summary>もっと詳しく知りたい人へ</summary><p>${advanced}</p></details>
     <details open><summary>実験ミッション</summary><ol>${missions.map(text => `<li>${text}</li>`).join('')}</ol></details></section>`;
