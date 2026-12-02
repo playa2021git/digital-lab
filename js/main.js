@@ -8,7 +8,7 @@ const icons = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
 const labs = [
-  ['character-code','文字コード','文字を数字とビットに変換する','#55dfd3','Aと「あ」を比べてから、8つのビットを切り替えてみよう。','Unicodeは文字に番号を割り当て、UTF-8はその番号をバイト列に変換します。','文字数はコードポイント数です。結合文字や一部の絵文字は、画面上で1文字に見えても複数のコードポイントから成ります。',['AをBにするビットの組み合わせを見つけよう。','日本語と絵文字のバイト数を比べよう。']],
+  ['character-code','2進数と文字コード','0と1の組み合わせから文字が生まれる','#55dfd3','＋ボタンで桁を増やそう。次に、文字を入力してコード表で探してみよう。','0と1を並べて数を表すしくみが2進数です。1桁増えるたびに並び方が2倍になり、それだけ多くのものを区別できます。','同じ並びでも、使う約束によって数や文字など別のデータとして読めます。画面で1文字に見える絵文字も、複数のUnicodeコードポイントから成る場合があります。',['0と1の4桁で何種類のものを区別できるか、桁を足して確かめよう。','「Aa」と入力し、大文字と小文字の並びのどこが違うか比べよう。','Aと「あ」の並びを見て、8桁のまとまりの数を比べよう。']],
   ['data-size','データ容量と単位','ビットからテラバイトまで比べる','#7cbaff','単位を変えて、ひとつ前の単位がいくつ集まったか見てみよう。','8ビットで1バイト。KBは1,000 B、KiBは1,024 Bです。','保存できる個数は同じ容量でもファイル形式や圧縮率によって変わります。',['1 GBと1 GiBの差を確かめよう。','128 GBに何時間の動画が収まるか調べよう。']],
   ['image-resolution','画像のデジタル化','拡大して、画素とRGB値を観察する','#58e9c7','画像の上でホイールを回し、見たい画素をクリックしよう。','画像は色の付いた画素の集まりです。縦横の画素数が半分なら、画素数は4分の1です。','非圧縮の画素データ量は横×縦×ビット数÷8です。PNGには圧縮やファイルの付加情報があります。',['4KとFull HDの画素データ量を比較しよう。','画素のRGB値を2進数で読み取ろう。']],
   ['bitmap-editor','文字のドット化','文字を0と1にして、ドット絵を描く','#a997ff','文字を4×4まで小さくしたり、格子をクリックして絵を描いたりしよう。','フォントの輪郭を格子に置き、明るさをしきい値で白と黒に分けます。','ベクターフォントの輪郭も座標や曲線で表されたデジタル情報です。',['4×4で見分けられる漢字を探そう。','0と1を入れ替えて形がどう見えるか試そう。']],
@@ -53,7 +53,7 @@ function home() {
   <div class="hero-content"><div class="eyebrow">技術・家庭科 ／ 情報の技術</div>
   <h1>すべての情報は、<br><span>0と1</span>でできている。</h1>
   <p>文字、画像、音声。いつも見たり聞いたりしている情報を拡大して、デジタルのしくみをのぞいてみよう。</p>
-  <div class="hero-actions"><a class="primary" href="#image-resolution">${icon('search')} 画像の実験をはじめる</a><a class="secondary" href="#labs">${icon('grid')} 実験室一覧</a></div></div>
+  <div class="hero-actions"><a class="primary" href="#character-code">${icon('search')} 0と1の実験からはじめる</a><a class="secondary" href="#labs">${icon('grid')} 実験室一覧</a></div></div>
   <span class="sight" aria-hidden="true"></span><span class="photo-detail" aria-hidden="true">画像のデジタル顕微鏡</span></section>
   <section id="labs" class="lab-section"><div class="section-title"><h2>実験室一覧</h2><p>気になるテーマを選んで実験しよう。</p></div>
   <div class="card-grid">${labs.map(([id, title, description, color], i) => `<a class="lab-card" style="--card-color:${color}" href="#${id}"><div class="card-art"><svg viewBox="0 0 260 110" aria-hidden="true">${illustrations[i]}</svg></div>
