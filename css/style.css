@@ -38,6 +38,13 @@ footer{max-width:1296px;margin:auto;border-top:1px solid var(--line);padding:20p
 .pattern-tile { white-space: nowrap; font: 650 .94em var(--mono); letter-spacing: .08em; padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); }
 .pattern-tiles-roomy .pattern-tile { min-width: 36px; text-align: center; color: var(--accent); padding: 5px 9px; font-size: clamp(14px, 2vw, 20px); }
 .binary-tip { font-size: 14px; font-weight: 650; color: var(--muted); }
+.pattern-scale { margin-inline-start: auto; min-width: 0; color: var(--muted); font-size: 13px; }
+.pattern-scale[open] { flex-basis: 100%; }
+.pattern-scale summary, .pattern-scale strong { color: var(--accent); }
+.pattern-scale p { margin-top: 4px; overflow-wrap: anywhere; }
+.pattern-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 13px; }
+.pattern-pagination button { padding: .24rem .6rem; }
+
 .code-workbench { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; }
 .code-entry, .code-display { min-width: 0; display: grid; align-content: center; gap: 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); padding: 12px; }
 .code-entry label { font-weight: 700; }

@@ -26,33 +26,64 @@ function visibleChar(character) {
 }
 
 function mountPatterns(root) {
+  const maxDigits = 16;
+  const pageSize = 256;
   const less = root.querySelector('#fewer-digits');
   const more = root.querySelector('#more-digits');
   const tiles = root.querySelector('.pattern-tiles');
+  const pager = root.querySelector('.pattern-pagination');
+  const first = root.querySelector('#patterns-first');
+  const previous = root.querySelector('#patterns-previous');
+  const next = root.querySelector('#patterns-next');
+  const last = root.querySelector('#patterns-last');
   let digits = 1;
+  let page = 0;
+  const lastPage = () => Math.ceil(2 ** digits / pageSize) - 1;
 
-  function render() {
+  function renderPage() {
     const total = 2 ** digits;
-    tiles.classList.toggle('pattern-tiles-roomy', digits <= 4);
-    root.querySelector('#digit-count').textContent = digits + ' 桁';
-    root.querySelector('#pattern-count').textContent = number(total) + ' 通り';
-    const next = digits === 8 ? '1桁増えるたびに、区別できる組み合わせは2倍になります。'
-      : `もう1桁足すと、${number(total)} 通りから ${number(total * 2)} 通りに。`;
-    root.querySelector('#next-count').textContent = next;
-    less.disabled = digits === 1;
-    more.disabled = digits === 8;
-
-    tiles.replaceChildren(...Array.from({length: total}, (_, i) => {
+    const start = page * pageSize;
+    const end = Math.min(start + pageSize, total);
+    pager.hidden = total <= pageSize;
+    first.disabled = previous.disabled = page === 0;
+    next.disabled = last.disabled = page === lastPage();
+    root.querySelector('#patterns-shown').textContent = `${number(start + 1)}〜${number(end)} 件目 ／ 全 ${number(total)} 通り`;
+    tiles.start = start + 1;
+    tiles.replaceChildren(...Array.from({length: end - start}, (_, i) => {
       const tile = document.createElement('li');
       tile.className = 'pattern-tile';
-      tile.textContent = binary(i, digits);
+      tile.textContent = binary(start + i, digits);
       return tile;
     }));
     tiles.parentElement.scrollTop = 0;
   }
-  less.onclick = () => { digits--; render(); };
-  more.onclick = () => { digits++; render(); };
-  render();
+
+  function renderDigits() {
+    const total = 2 ** digits;
+    tiles.classList.toggle('pattern-tiles-roomy', digits <= 4);
+    root.querySelector('#digit-count').textContent = digits + ' 桁';
+    root.querySelector('#pattern-count').textContent = number(total) + ' 通り';
+    root.querySelector('#next-count').textContent = digits === maxDigits
+      ? '8桁の256通りから、さらに256倍！'
+      : `もう1桁足すと、${number(total)} 通りから ${number(total * 2)} 通りに。`;
+    less.disabled = digits === 1;
+    more.disabled = digits === maxDigits;
+    page = 0;
+    renderPage();
+  }
+
+  function showPage(index) {
+    page = index;
+    renderPage();
+  }
+
+  less.onclick = () => { digits--; renderDigits(); };
+  more.onclick = () => { digits++; renderDigits(); };
+  first.onclick = () => showPage(0);
+  previous.onclick = () => showPage(page - 1);
+  next.onclick = () => showPage(page + 1);
+  last.onclick = () => showPage(lastPage());
+  renderDigits();
 }
 
 export function mount(root) {
@@ -66,8 +97,20 @@ export function mount(root) {
         <div class="digit-controls" aria-label="桁数を変更"><button id="fewer-digits" aria-label="1桁減らす">−</button><strong id="digit-count"></strong><button id="more-digits" aria-label="1桁増やす">＋</button></div>
         <div class="pattern-result" aria-live="polite"><strong id="pattern-count"></strong></div>
         <p class="binary-tip" id="next-count"></p>
+        <details class="pattern-scale"><summary>64ビットだと？</summary>
+          <p>64個の0・1を並べると、2<sup>64</sup> ＝ <strong id="patterns-64-count">${number(2n ** 64n)}</strong> 通り。64ビットのCPUでは、整数を扱うときの基本的な幅が64ビットです。データの長さは用途によって変わります。</p>
+        </details>
       </div>
-      <div class="pattern-scroll" tabindex="0" role="region" aria-label="0と1の組み合わせ一覧"><ol class="pattern-tiles"></ol></div>
+      <div class="pattern-scroll" tabindex="0" role="region" aria-label="0と1の組み合わせ一覧"><ol id="pattern-list" class="pattern-tiles"></ol></div>
+      <div class="pattern-pagination" role="group" aria-label="組み合わせ一覧のページ操作" hidden>
+        <p id="patterns-shown" aria-live="polite"></p>
+        <div class="row">
+          <button id="patterns-first" type="button" aria-controls="pattern-list">最初</button>
+          <button id="patterns-previous" type="button" aria-controls="pattern-list">前へ</button>
+          <button id="patterns-next" type="button" aria-controls="pattern-list">次へ</button>
+          <button id="patterns-last" type="button" aria-controls="pattern-list">最後</button>
+        </div>
+      </div>
     </section>
     <section class="panel stack code-lesson" aria-labelledby="code-heading">
       <div><h2 id="code-heading"><span class="lesson-step">2</span> 0と1の並びに、文字を割り当てる</h2>
