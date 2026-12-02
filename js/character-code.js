@@ -25,6 +25,48 @@ function visibleChar(character) {
   return character;
 }
 
+function mountPatternDemo(root, openList) {
+  const dialog = root.querySelector('#pattern-demo');
+  const reveal = dialog.querySelector('#reveal-patterns');
+  const result = dialog.querySelector('#pattern-reveal-result');
+  const preview = dialog.querySelector('.pattern-prediction');
+  const list = dialog.querySelector('#open-pattern-list');
+  const field = dialog.querySelector('.pattern-field');
+  const context = field.getContext('2d');
+
+  // One canvas pixel represents one combination. Each square covers 16 by 16 pixels.
+  const blockSide = 16;
+  for (let y = 0; y < field.height; y += blockSide) {
+    for (let x = 0; x < field.width; x += blockSide) {
+      const first = x === 0 && y === 0;
+      const even = (x / blockSide + y / blockSide) % 2 === 0;
+      context.fillStyle = first ? '#ffd374' : even ? '#4deac7' : '#269e96';
+      context.fillRect(x, y, blockSide, blockSide);
+      if (!first) {
+        context.fillStyle = '#081d24';
+        context.fillRect(x + blockSide - 1, y, 1, blockSide);
+        context.fillRect(x, y + blockSide - 1, blockSide, 1);
+      }
+    }
+  }
+
+  root.querySelector('#show-pattern-demo').onclick = () => {
+    preview.hidden = reveal.hidden = false;
+    result.hidden = list.hidden = true;
+    dialog.showModal();
+  };
+  dialog.querySelector('#close-pattern-demo').onclick = () => dialog.close();
+  reveal.onclick = () => {
+    preview.hidden = reveal.hidden = true;
+    result.hidden = list.hidden = false;
+    result.querySelector('h3').focus();
+  };
+  list.onclick = () => {
+    dialog.close();
+    openList();
+  };
+}
+
 function mountPatterns(root) {
   const maxDigits = 16;
   const pageSize = 256;
@@ -83,6 +125,11 @@ function mountPatterns(root) {
   previous.onclick = () => showPage(page - 1);
   next.onclick = () => showPage(page + 1);
   last.onclick = () => showPage(lastPage());
+  mountPatternDemo(root, () => {
+    digits = maxDigits;
+    renderDigits();
+    tiles.parentElement.focus();
+  });
   renderDigits();
 }
 
@@ -97,6 +144,7 @@ export function mount(root) {
         <div class="digit-controls" aria-label="桁数を変更"><button id="fewer-digits" aria-label="1桁減らす">−</button><strong id="digit-count"></strong><button id="more-digits" aria-label="1桁増やす">＋</button></div>
         <div class="pattern-result" aria-live="polite"><strong id="pattern-count"></strong></div>
         <p class="binary-tip" id="next-count"></p>
+        <button id="show-pattern-demo" type="button" aria-haspopup="dialog">8桁 → 16桁、何倍？</button>
         <details class="pattern-scale"><summary>64ビットだと？</summary>
           <p>64個の0・1を並べると、2<sup>64</sup> ＝ <strong id="patterns-64-count">${number(2n ** 64n)}</strong> 通り。64ビットのCPUでは、整数を扱うときの基本的な幅が64ビットです。データの長さは用途によって変わります。</p>
         </details>
@@ -111,6 +159,39 @@ export function mount(root) {
           <button id="patterns-last" type="button" aria-controls="pattern-list">最後</button>
         </div>
       </div>
+      <dialog id="pattern-demo" class="pattern-demo" aria-labelledby="pattern-demo-heading">
+        <div class="demo-heading">
+          <div>
+            <p class="demo-kicker">8桁 → 16桁</p>
+            <h2 id="pattern-demo-heading">桁を2倍にすると、何通りになる？</h2>
+          </div>
+          <button id="close-pattern-demo" type="button" aria-label="比較を閉じる">×</button>
+        </div>
+        <div class="demo-stage">
+          <div class="demo-reference">
+            <p>8桁の組み合わせ</p>
+            <p class="demo-count"><strong>256</strong> 通り</p>
+            <div class="demo-tile-frame"><span class="demo-tile" aria-hidden="true"></span></div>
+            <p class="demo-caption">黄色い四角1個ぶん</p>
+          </div>
+          <div class="demo-target">
+            <div class="pattern-prediction">
+              <span class="demo-question" aria-hidden="true">?</span>
+              <p>16桁にすると、黄色い四角<br>何個ぶんになると思う？</p>
+            </div>
+            <div id="pattern-reveal-result" hidden>
+              <h3 tabindex="-1" class="demo-count"><strong>65,536</strong> 通り</h3>
+              <canvas class="pattern-field" width="256" height="256" role="img" aria-label="8桁ぶんの黄色い四角1個と、同じ大きさの緑の四角255個が縦横16個ずつ並ぶ図"></canvas>
+              <p class="demo-caption">黄色い四角と同じ大きさの四角が、縦16個 × 横16個。<br>8桁のときの<strong>256倍</strong>！</p>
+            </div>
+          </div>
+        </div>
+        <div class="demo-actions">
+          <p>小さな点1つが、0と1の並び1通り。</p>
+          <button id="reveal-patterns" type="button" autofocus>16桁の答えを見る →</button>
+          <button id="open-pattern-list" type="button" hidden>16桁の一覧を見る</button>
+        </div>
+      </dialog>
     </section>
     <section class="panel stack code-lesson" aria-labelledby="code-heading">
       <div><h2 id="code-heading"><span class="lesson-step">2</span> 0と1の並びに、文字を割り当てる</h2>
