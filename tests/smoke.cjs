@@ -1,0 +1,176 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const asset = (...parts) => path.join(__dirname,'..','assets',...parts);
+const {chromium} = require('playwright');
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM,
+    args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+  });
+  const base = process.env.TEST_URL || 'http://localhost:3000/digital-lab/';
+  const page = await browser.newPage({viewport: {width: 1366, height: 768}, acceptDownloads: true});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('response', response => { if (response.status() >= 400) errors.push(String(response.status())+' '+response.url()); });
+  const by = id => page.locator('#' + id);
+  const go = async id => {
+    await page.goto(base + '#' + id);
+    await page.locator('#experiment .panel').first().waitFor();
+  };
+  const matches = async (selector, text) => {
+    await page.waitForFunction(([selector, expected]) => document.querySelector(selector)?.textContent.includes(expected),[selector,text]);
+  };
+  const setRange = async (id,value) => by(id).evaluate((input,next)=>{
+    input.value=next;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  },value);
+  try {
+    await page.goto(base);
+    assert.equal(await page.locator('.lab-card').count(),8);
+    await page.locator('.hero .primary').click();
+    await matches('#file-data','生成PNG');
+    await page.goto(base);
+    await by('theme').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    await by('theme').click();
+    if(await by('fullscreen').isVisible()){
+      await by('fullscreen').click();
+      await page.waitForFunction(()=>Boolean(document.fullscreenElement));
+      await by('fullscreen').click();
+      await page.waitForFunction(()=>!document.fullscreenElement);
+    }
+    if (process.env.SCREENSHOT) await page.screenshot({path:process.env.SCREENSHOT,fullPage:true});
+    const functions = await page.evaluate(async base => {
+      const {describe}=await import(new URL('js/character-code.js',base));
+      const {pixelBytes,pcmBytes}=await import(new URL('js/utils.js',base));
+      const {unitBytes}=await import(new URL('js/data-size.js',base));
+      const {convertSound,quantize,synth}=await import(new URL('js/audio-signal.js',base));
+      const {runs}=await import(new URL('js/compression.js',base));
+      const tone=synth('sine',440);
+      const raw=convertSound(tone,500,16,1,false);
+      const filtered=convertSound(tone,500,16,1,true);
+      const reduced=convertSound(tone,8000,2,2,false);
+      return {
+        ascii:describe('Aあ😀'), raw:pixelBytes(3840,2160,24), ratio:pixelBytes(3840,2160,24)/pixelBytes(1920,1080,24),
+        bits:unitBytes(0,1000)*8, kibi:unitBytes(2,1024), pcm:pcmBytes(48000,16,2,60), rle:runs('1111111100000000'),
+        stages:[1,2,8,16].map(bits=>quantize(1,bits).code+1),
+        samples:reduced.channels.length===2&&reduced.channels[0].every((sample,i)=>Math.abs(sample-(reduced.codes[i]*2/3-1))<1e-7),
+        alias:Math.abs(raw.raw[112])>.2&&Math.abs(filtered.raw[112])<.08
+      };
+    },base);
+    assert.deepEqual(functions.ascii,[{character:'A',code:65,ascii:65,utf8:[65]},{character:'あ',code:12354,ascii:null,utf8:[227,129,130]},{character:'😀',code:128512,ascii:null,utf8:[240,159,152,128]}]);
+    assert.equal(functions.raw,24883200);assert.equal(functions.ratio,4);assert.equal(functions.bits,1);assert.equal(functions.kibi,1024);
+    assert.equal(functions.pcm,11520000);assert.deepEqual(functions.rle,[['1',8],['0',8]]);
+    assert.deepEqual(functions.stages,[2,4,256,65536]);assert.ok(functions.samples);assert.ok(functions.alias);
+    await go('character-code');
+    await page.locator('textarea').fill('Aあ');
+    await matches('output','合計 4 バイト');
+    await matches('tbody','U+3042');
+    await page.locator('.bits button').last().click();
+    await matches('.bit-result','10進数 64');
+    await by('reset').click();
+    await matches('.bit-result','10進数 65');
+    await go('data-size');
+    await matches('#unit-label','8 bit');
+    await by('base').selectOption('1024');
+    await by('unit').selectOption('2');
+    await matches('#unit-label','1,024 B');
+    await go('image-resolution');
+    await matches('#pixel-data','24,883,200 B');
+    await by('resolution').selectOption('1');
+    await matches('#pixel-data','6,220,800 B');
+    await by('resolution').selectOption('7');
+    await setRange('zoom',3);
+    const pixelCanvas=page.locator('canvas').last();
+    await pixelCanvas.focus();await page.keyboard.press('Enter');
+    await matches('#pixel','座標 (16, 9)');
+    const gridOn=await pixelCanvas.evaluate(element=>element.toDataURL());
+    await by('grid').uncheck();
+    assert.notEqual(await pixelCanvas.evaluate(element=>element.toDataURL()),gridOn);
+    await page.locator('input[type=file]').setInputFiles(asset('images','cat.webp'));
+    await matches('#image-status','端末内で処理');
+    await matches('#file-data','生成PNG');
+    await go('bitmap-editor');
+    const contents=await by('bitmap-data').inputValue();
+    await page.locator('.bitmap-grid button').first().click();
+    assert.notEqual(await by('bitmap-data').inputValue(),contents);
+    await by('undo').click();
+    assert.equal(await by('bitmap-data').inputValue(),contents);
+    await by('bitmap-data').fill('1'.repeat(64));
+    await by('restore').click();
+    assert.equal(await page.locator('.bitmap-grid button[aria-pressed=true]').count(),64);
+    await go('rgb-color');
+    await matches('#rgb-result','#2FD2B4');
+    await by('bits-0').locator('button').last().click();
+    await matches('#rgb-result','#2ED2B4');
+    await by('palette').selectOption('idx4');
+    await matches('#palette-result','パレット');
+    await go('audio-lab');
+    await by('depth').selectOption('2');
+    await matches('#pcm-result','4 段階');
+    await matches('#selected-sample','／ 10 ／');
+    await by('play').click();await by('pause').waitFor();
+    assert.equal(await by('pause').isEnabled(),true);
+    await by('pause').click();
+    await by('sound').selectOption('voice');await matches('#audio-status','VOiCES');
+    await by('sound').selectOption('instrument');await matches('#audio-status','FluidR3');
+    await by('audio-file').setInputFiles(asset('audio','voice.wav'));
+    await page.waitForFunction(()=>document.querySelector('#sound')?.value==='file');
+    await matches('#selected-sample','量子化');
+    await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Denied','NotAllowedError'));});
+    await by('microphone').click();await matches('#audio-status','許可されませんでした');
+    assert.equal(await by('play').isEnabled(),true);
+    await page.evaluate(()=>{delete navigator.mediaDevices.getUserMedia;});
+    await by('microphone').click();await matches('#audio-status','入力を表示');
+    await by('recording').click();await matches('#audio-status','録音中');
+    await page.waitForTimeout(450);
+    await by('recording').click();
+    await page.waitForFunction(()=>document.querySelector('#sound')?.value==='record');
+    await matches('#selected-sample','量子化');
+    await go('compression');
+    await matches('#compression-data','変換後');
+    await by('format').selectOption('image/webp');
+    await page.waitForFunction(()=>document.querySelector('#save-file')?.download.endsWith('.webp')&&!document.querySelector('#save-file').hidden);
+    const savedSize=await by('save-file').evaluate(async element=>(await(await fetch(element.href)).blob()).size);
+    await matches('#compression-data',new Intl.NumberFormat('ja-JP').format(savedSize)+' B');
+    const download=page.waitForEvent('download');
+    await by('save-file').click();
+    assert.equal((await download).suggestedFilename(),'digital-lab.webp');
+    await matches('#run-data','符号化後 18 bit');
+    await go('analog-digital');
+    await matches('#digital-result','00:23');
+    await by('interval').selectOption('5');
+    await matches('#digital-result','00:20');
+    for (const mode of ['temperature','voltage','light','slope']) await by('analogue').selectOption(mode);
+    await matches('#digital-result','2 m');
+    for(const width of [390,1366,1920]){
+      await page.setViewportSize({width,height:width===1920?1080:768});
+      for(const path of ['', 'image-resolution','audio-lab','rgb-color','character-code','bitmap-editor','compression','analog-digital','data-size']){
+        if(path) await go(path); else await page.goto(base);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${path} overflows at ${width}px`);
+      }
+    }
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+    await page.setViewportSize({width:1366,height:768});
+    await go('image-resolution');
+    await matches('#pixel-data','24,883,200 B');
+    await matches('#file-data','生成PNG');
+    await by('resolution').selectOption('9');
+    await matches('#pixel-data','総画素数');
+    await matches('#file-data','生成PNG');
+    await go('audio-lab');
+    await by('rate').selectOption('500');
+    await by('filter').check();
+    await matches('#selected-sample','標本間隔 2 ms');
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
+    assert.deepEqual(errors,[]);
+    console.log('PASS: 8 labs, expected Web Audio conversion, recording and denied permission, generated downloads, subpath routing, and responsive layout.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});
