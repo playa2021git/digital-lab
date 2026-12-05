@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c1723">
+<title>さわってわかる情報量｜DIGITAL LAB</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1723;--panel:#14273a;--edge:#3e5871;--fg:#f4f8ff;--muted:#c3d2e2;--accent:#8cf6d3;--hot:#ffdb93;font:16px/1.58 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--fg);background:radial-gradient(ellipse at top,#1b3953 0%,var(--bg) 60%);min-height:100vh}header,main{max-width:1080px;margin:auto;padding-inline:clamp(12px,3vw,30px)}header{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;padding-block:11px}a{color:var(--accent);text-underline-offset:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.2}h2{font-size:clamp(1.38rem,3.5vw,2rem);line-height:1.25}button,input,select{font:inherit;color:inherit}button,select,input[type=text]{border:1px solid var(--edge);background:#1c3650;color:var(--fg);border-radius:10px;padding:.52em .75em;min-height:43px}button{cursor:pointer;font-weight:700}button:hover{border-color:var(--accent)}button[aria-pressed=true],.go{background:var(--accent);color:#081f25;border-color:var(--accent)}button:disabled{cursor:default;opacity:.45}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
+main{padding-bottom:28px}.eyebrow{font-weight:850;font-size:.77rem;letter-spacing:.15em;color:var(--accent)}.lead,.note,details,small{color:var(--muted)}.lead{margin-top:.35em}.chapter-tabs,.row,.move{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chapter-tabs{margin-block:12px}.chapter-tabs button{font-size:.9rem;padding:.38em .66em}.card{padding:clamp(12px,2.6vw,24px);background:var(--panel);border:1px solid var(--edge);border-radius:17px}.question{font-size:1.06rem;margin-block:4px 12px;color:var(--hot);font-weight:690}.panel{display:grid;gap:10px}.result{min-height:43px;border-left:4px solid var(--accent);padding:6px 10px;background:#0c1e30;font-size:clamp(.98rem,2.1vw,1.17rem);font-weight:735}.num{font-variant-numeric:tabular-nums}.mono{font-family:ui-monospace,Consolas,monospace}.bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-width:620px}.bits>div{text-align:center}.bits button{width:100%;padding:0;font:900 clamp(1.01rem,3vw,1.85rem)/1.1 ui-monospace,monospace;min-height:48px}.bits small{display:block}.row label{font-weight:650}.field{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap}.data{display:flex;gap:7px;flex-wrap:wrap}.data span{border:1px solid var(--edge);border-radius:8px;background:#081b2c;padding:.38em .53em}.compare{display:grid;grid-template-columns:1fr 1fr;gap:9px}.shot{min-width:0;background:#081a2a;border:1px solid var(--edge);border-radius:9px;overflow:hidden}.shot p{padding:4px 7px;color:var(--muted)}.shot canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated}canvas.wave{display:block;width:100%;height:auto;aspect-ratio:3.4;background:#081a2a;border:1px solid var(--edge);border-radius:9px}.graph-key{font-size:.85rem;color:var(--muted)}.graph-key b{color:var(--accent)}.move{justify-content:space-between;margin-top:10px}.move button{min-width:104px}.move span{text-align:center;font-weight:750;color:var(--muted)}details{margin-top:8px}summary{cursor:pointer;color:var(--fg)}details p{margin-top:5px}.capacity{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.capacity div{min-width:0;padding:8px;border-radius:8px;background:#0c1e30}.capacity strong{display:block;color:var(--hot);overflow-wrap:anywhere}.disk{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}.disk>div{background:#0c1e30;padding:10px;border-radius:9px;display:grid;justify-items:center;align-content:start;gap:5px}.disk svg{width:100%;max-width:190px;height:85px}.disk b{color:var(--hot)}.case{font-size:1.12rem;font-weight:760}.source-note{font-size:.89rem}.footer-nav{margin-top:16px}.footlinks{display:flex;gap:12px;flex-wrap:wrap}input[type=text]{width:min(100%,25ch)}label[for=text-sample]{display:block}.projected :is(header,.intro,.chapter-tabs,.footer-nav){display:none}.projected main{max-width:none;padding-top:12px}.projected .card{font-size:1.18rem}.projected .card h2{font-size:clamp(1.65rem,4vw,3rem)}.projected .compare{max-width:1150px}.projected .wave{max-height:35vh}
+@media(max-width:535px){:root{font-size:14px}.chapter-tabs{gap:5px}.chapter-tabs button{flex:1 0 auto}.capacity{grid-template-columns:1fr}.move button{min-width:0}.bits button{min-height:42px}canvas.wave{aspect-ratio:2.65}}
+</style>
+</head><body>
+<header><a href="./index.html">DIGITAL LAB</a><a href="./network.html">通信の実験へ</a><button type="button" id="project" aria-pressed="false">投影モード</button></header>
+<main>
+<div class="intro"><p class="eyebrow">GUIDED LESSON / データの表し方</p><h1>さわってわかる情報量</h1><p class="lead">0と1から、文字・写真・音へ。何を増やすと、データは大きくなる？</p></div>
+<nav class="chapter-tabs" aria-label="授業の章">
+<button data-lesson="bits">01 0と1</button><button data-lesson="text">02 文字</button><button data-lesson="image">03 写真</button><button data-lesson="audio">04 音</button><button data-lesson="units">05 容量</button><button data-lesson="hdd">06 昔と今</button><button data-lesson="practice">07 使い方</button>
+</nav>
+<article class="card" id="lesson-card">
+<section class="panel" id="bits">
+<h2>0と1だけで、10を作れる？</h2><p class="question">下のスイッチを押して、点いた数字を足そう。</p>
+<div id="bit-switches" class="bits" aria-label="8個のビット"></div>
+<div class="row"><button id="bit-clear">ぜんぶ消す</button><button id="show10">10の作り方</button></div>
+<p class="result" id="bit-total" role="status"></p>
+<details><summary>1ビット、1バイトとは？</summary><p>1ビットは0か1。8ビットをひとまとめにすると1バイト（1 B）です。8個のスイッチの点灯パターンは 2 × 2 × … × 2 で256通り。数字以外の情報にも、この組み合わせを使えます。</p></details>
+</section>
+<section class="panel" id="text" hidden>
+<h2>「A」と「あ」、同じ1文字でも同じ大きさ？</h2><p class="question">二つのボタンを押して、8桁のまとまりを数えよう。</p>
+<div class="row"><button data-word="A">A</button><button data-word="あ">あ</button><button data-word="🐱">🐱</button></div>
+<div><label for="text-sample">自分でも入れてみる</label><input type="text" id="text-sample" maxlength="32" value="A" autocomplete="off" spellcheck="false"></div>
+<div id="text-bytes" class="data mono" aria-label="UTF-8で表したビット列"></div><p class="result" id="text-total" role="status"></p>
+<details><summary>文字コードは、文字と数の取り決め</summary><p>今の実験では、Webで広く使われるUTF-8で変換しています。Aは1 B、あは3 B。文字が同じでも、使う文字コードが違えば、保存に必要なバイト数は変わることがあります。</p><p><a href="https://www.unicode.org/faq/utf_bom.html">文字の符号化の資料（Unicode）</a></p></details>
+</section>
+<section class="panel" id="image" hidden>
+<h2>同じ猫でも、データを小さくできる？</h2><p class="question">まず「ます目」、次に「色」を変える。どこが違って見える？</p>
+<div class="row"><span class="field"><label for="pixels">ます目：</label><select id="pixels"><option value="320">320 × 180</option><option value="80">80 × 45</option><option value="16">16 × 9</option></select></span>
+<span class="field"><label for="tones">色：</label><select id="tones"><option value="24">フルカラー（24 bit）</option><option value="2">灰色4段階（2 bit）</option><option value="1">白・黒（1 bit）</option></select></span></div>
+<div class="compare"><div class="shot"><p>基準：320 × 180・フルカラー</p><canvas id="reference" width="320" height="180" role="img" aria-label="基準の猫の写真"></canvas></div><div class="shot"><p id="variant-caption">変更後</p><canvas id="variant" width="320" height="180" role="img" aria-label="設定を変えた猫の写真"></canvas></div></div>
+<p class="result num" id="image-total" role="status"></p>
+<details><summary>画像の大きさの計算</summary><p>横の画素数 × 縦の画素数 × 1画素のビット数。ここでは画像データだけを詰めた理論値です。PNGやJPEGのファイル容量は、圧縮や付加情報によってこの数字と異なります。</p><p><a href="./index.html#image-resolution">拡大して猫のドットを見る実験へ</a></p></details>
+</section>
+<section class="panel" id="audio" hidden>
+<h2>波の高さを、1秒に何回測る？</h2><p class="question">測る回数を減らすと、元の波とどれくらいずれる？</p>
+<div class="row"><span class="field"><label for="samples">1秒の測定回数：</label><select id="samples"><option value="44100">44,100回</option><option value="8000">8,000回</option><option value="2000">2,000回</option></select></span>
+<span class="field"><label for="steps">高さの細かさ：</label><select id="steps"><option value="16">16 bit</option><option value="8">8 bit</option><option value="3">3 bit</option></select></span></div>
+<canvas class="wave" id="wave" width="900" height="264" role="img" aria-label="元の波形とサンプル点の比較"></canvas>
+<p class="graph-key">灰色：元の波　<b>緑：測って記録した点（約0.006秒を拡大）</b></p>
+<div class="row"><button id="sound-original">▶ 基準を聴く</button><button id="sound-changed">▶ 変更後を聴く</button><button id="sound-stop">停止</button></div>
+<p class="result num" id="audio-total" role="status"></p>
+<details><summary>音の大きさの計算</summary><p>1秒あたりの測定回数 × 1回に使うビット数 × 秒数 × チャンネル数。ここでは1秒・モノラルの圧縮前の計算です。3 bitは違いを聞くための実験値で、再生音はサンプルを階段状につないだ教材用の音です。</p></details>
+</section>
+<section class="panel" id="units" hidden>
+<h2>容量が1,000倍になったら、何が入る？</h2><p class="question">容量を切り替えて、入る原稿・写真・曲の数を比べよう。</p>
+<div id="unit-choices" class="row" aria-label="容量"></div><p class="result num" id="unit-total" role="status"></p>
+<div class="capacity" id="capacity"></div>
+<p class="note">目安：原稿400字をすべてUTF-8のひらがなと仮定し1.2 kB、写真3 MB／枚、曲4 MB／曲。形式や画質・音質で変わります。</p>
+<details><summary>1,000と1,024は、なぜ両方ある？</summary><p>10進の単位では 1 kB = 1,000 B。2進のまとまりは 1 KiB = 1,024 B。MBとMiB、GBとGiBも同じ区別です。10進のTBより上は PB → EB → ZB → YB → RB → QB と、1,000倍ずつ続きます。</p><p><a href="https://pml.nist.gov/cuu/Units/binary.html">1,000と1,024の表記（NIST）</a> ／ <a href="https://www.bipm.org/en/-/resolution-cgpm-27-3">大きな単位の接頭語（BIPM）</a></p></details>
+</section>
+<section class="panel" id="hdd" hidden>
+<h2>昔の大きな記憶装置、何枚入る？</h2><p class="question">今の3 MBの写真を、1950年代の装置に入れたら？</p>
+<div id="disk-predict" class="row"><button data-guess="1">1枚</button><button data-guess="10">10枚</button><button data-guess="1000">1,000枚以上</button></div>
+<p class="result" id="disk-answer" role="status">まずは予想を選ぼう。</p>
+<div class="disk" id="disk-compare" hidden>
+<div><svg viewBox="0 0 150 85" role="img" aria-label="大型ディスク装置の模式図"><rect x="33" y="4" width="84" height="77" rx="5" fill="#435e75"/><rect x="42" y="14" width="66" height="46" rx="3" fill="#183149"/><path d="M52 24h42m-42 8h42m-42 8h42m-42 8h42" stroke="#8cf6d3" stroke-width="3"/><circle cx="98" cy="69" r="4" fill="#ffdb93"/></svg><strong>1956年 IBM 350</strong><b>約5 MB相当 → 写真 約1枚</b></div>
+<div><svg viewBox="0 0 150 85" role="img" aria-label="SDカードの模式図"><path d="M56 12h25l15 15v46H56z" fill="#537890"/><path d="M63 26v12m6-12v12m6-12v12m6-10v10" stroke="#ffdb93" stroke-width="3"/></svg><strong>今の記録メディアの例</strong><b>64 GB → 写真 約21,333枚</b></div></div>
+<details><summary>昔の「5 MB」は、今の5 MBと同じ？</summary><p>IBMの記録では7ビットの文字を約500万文字。約5 MBは規模をつかむための概算で、当時の装置に現代の画像ファイルをそのまま保存できるという意味ではありません。</p><p><a href="https://www.ibm.com/history/ramac">RAMACの写真・資料（IBM）</a></p></details>
+</section>
+<section class="panel" id="practice" hidden>
+<h2>デジタルは便利。でも、何に気をつける？</h2><p class="question">場面を選んで、「自分ならどうする？」を考えよう。</p>
+<div class="row" id="practice-menu"><button data-case="copy">コピー</button><button data-case="lost">消えた</button><button data-case="offline">つながらない</button></div>
+<p class="case" id="case-text"></p><div class="row" id="case-options"></div><p class="result" id="case-result" role="status">行動を選ぶと、理由が出ます。</p>
+<p id="movie-example" class="source-note"><a href="https://www.aniplex.co.jp/lineup/kimetsu_mugenjyohen_movie/news/detail/?id=68323">実例：『劇場版「鬼滅の刃」無限城編』の盗撮・違法アップロードについて（公式）</a></p>
+<p class="note">授業のまとめ：文字・写真・音を共通の形で保存・加工・送信できる。便利さと一緒に、著作権・バックアップ・通信障害にも目を向けよう。</p>
+</section>
+<div class="move"><button type="button" id="prev">← 前へ</button><span id="progress"></span><button type="button" id="next" class="go">次へ →</button><button type="button" id="unproject" hidden>投影を終了</button></div>
+</article>
+<div class="footer-nav"><details><summary>先生向け：授業での使い方</summary><p>見出しの問いを先に出し、数字や色を一つずつ変えて比較します。投影モードでは章一覧を隠せます。←・→で章を移動（入力欄や選択メニューを使っている間を除く）。生徒には「予想 → 操作 → 気づいた理由」の順で聞くと進めやすい構成です。</p></details><p class="footlinks"><a href="./index.html#labs">各実験をじっくり試す</a><a href="./network.html">次の単元：通信</a></p></div>
+<noscript>実験を動かすにはJavaScriptが必要です。</noscript>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), number=n=>n.toLocaleString('ja-JP');
+const tabs=[...document.querySelectorAll('[data-lesson]')], ids=tabs.map(x=>x.dataset.lesson);
+let chapter=0, projected=false;
+function selectChapter(i,changeUrl=true){
+ if(i<0||i>=ids.length)return;
+ if(chapter!==i)stopAudio();
+ chapter=i;
+ tabs.forEach((tab,k)=>{tab.setAttribute('aria-pressed',String(k===i));$(ids[k]).hidden=k!==i;});
+ $('prev').disabled=i===0;$('next').hidden=i===ids.length-1;
+ $('progress').textContent=(i+1)+' / '+ids.length;
+ if(changeUrl)history.replaceState(null,'','#'+ids[i]);
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>selectChapter(i));
+function move(i){
+ if(i<0||i>=ids.length)return;
+ selectChapter(i);
+ const title=$(ids[i]).querySelector('h2');title.tabIndex=-1;title.focus({preventScroll:true});
+ if($('lesson-card').getBoundingClientRect().top<0)$('lesson-card').scrollIntoView({block:'start'});
+}
+$('prev').onclick=()=>move(chapter-1);
+$('next').onclick=()=>move(chapter+1);
+function setProjection(on){
+ projected=on;document.body.classList.toggle('projected',on);
+ $('project').setAttribute('aria-pressed',on);$('unproject').hidden=!on;
+ if(on)window.scrollTo(0,0);
+ (on?$('unproject'):$('project')).focus({preventScroll:true});
+}
+$('project').onclick=()=>setProjection(!projected);
+$('unproject').onclick=()=>setProjection(false);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&projected){setProjection(false);return;}
+ if(e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(chapter+(e.key==='ArrowRight'?1:-1));}
+});
+window.addEventListener('hashchange',()=>{const i=ids.indexOf(location.hash.slice(1));if(i>=0)selectChapter(i,false);});
+
+let byte=0;
+const controls=[];
+for(const value of [128,64,32,16,8,4,2,1]){
+ const group=document.createElement('div'),b=document.createElement('button'),caption=document.createElement('small');
+ caption.textContent=String(value);b.onclick=()=>{byte^=value;bits();};group.append(b,caption);
+ $('bit-switches').append(group);controls.push([value,b]);
+}
+function bits(){
+ for(const [v,b] of controls){
+  const on=Boolean(byte&v);b.textContent=on?'1':'0';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label','重み '+v+'、現在 '+(on?'1':'0'));
+ }
+ const sum=controls.map(a=>a[0]).filter(i=>byte&i).join(' ＋ ');
+ $('bit-total').textContent=(sum||'点いた数字なし')+' → 10進数で '+byte+(byte===10?'　できた！':'');
+}
+$('bit-clear').onclick=()=>{byte=0;bits();};$('show10').onclick=()=>{byte=10;bits();};bits();
+
+function utf8(){
+ const a=new TextEncoder().encode($('text-sample').value);$('text-bytes').replaceChildren();
+ for(const n of a){const b=document.createElement('span');b.textContent=n.toString(2).padStart(8,'0');$('text-bytes').append(b);}
+ $('text-total').textContent=a.length+' バイト（'+a.length*8+' ビット）'+(a.length?'：8ビットのまとまりが '+a.length+' 個':'');
+}
+$('text-sample').oninput=utf8;
+for(const b of document.querySelectorAll('[data-word]'))b.onclick=()=>{$('text-sample').value=b.dataset.word;utf8();};
+utf8();
+
+const cat=new Image();let imageState='loading';
+function putCat(canvas,w,depth){
+ const h=w*9/16; canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ if(imageState!=='ready')return;
+ const zoom=Math.max(w/cat.naturalWidth,h/cat.naturalHeight), sw=w/zoom, sh=h/zoom;
+ ctx.drawImage(cat,(cat.naturalWidth-sw)/2,(cat.naturalHeight-sh)/2,sw,sh,0,0,w,h);
+ if(depth<24){
+  const levels=2**depth-1,d=ctx.getImageData(0,0,w,h);
+  for(let i=0;i<d.data.length;i+=4){
+   const y=.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2], k=Math.round(y*levels/255)*255/levels;
+   d.data[i]=d.data[i+1]=d.data[i+2]=k;
+  }
+  ctx.putImageData(d,0,0);
+ }
+}
+function renderImage(){
+ const w=+$('pixels').value,h=w*9/16,b=+$('tones').value;
+ putCat($('variant'),w,b);
+ $('variant-caption').textContent='変更後：'+w+' × '+h+'・'+(b===24?'フルカラー':b===2?'灰色4段階':'白・黒');
+ $('image-total').textContent=w+' × '+h+' × '+b+' bit ÷ 8 ＝ '+number(w*h*b/8)+' B'+(imageState==='error'?'（写真を読み込めませんでした）':'');
+}
+cat.onload=()=>{imageState='ready';putCat($('reference'),320,24);renderImage();};
+cat.onerror=()=>{imageState='error';renderImage();};cat.src='./assets/images/cat.webp';
+$('pixels').onchange=$('tones').onchange=renderImage;renderImage();
+
+const tau=2*Math.PI;
+const waveform=t=>.62*Math.sin(tau*330*t)+.21*Math.sin(tau*660*t)+.11*Math.sin(tau*1320*t);
+function quantize(x,b){const m=2**b-1;return Math.round((x+1)*m/2)*2/m-1;}
+function renderWave(){
+ const rate=+$('samples').value,depth=+$('steps').value,can=$('wave'),w=can.width,h=can.height,g=can.getContext('2d'),span=.006,x=t=>28+t*(w-56)/span,y=v=>h/2-v*(h/2-18);
+ g.clearRect(0,0,w,h);
+ function line(x1,y1,x2,y2,stroke,width=1){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineWidth=width;g.strokeStyle=stroke;g.stroke();}
+ for(const v of [-1,-.5,0,.5,1])line(27,y(v),w-28,y(v),'#31516b');
+ if(depth===3)for(let k=0;k<8;k++)line(27,y(k*2/7-1),w-28,y(k*2/7-1),'#35665d',2);
+ g.beginPath();
+ for(let i=0;i<=450;i++){const t=span*i/450;if(i===0)g.moveTo(x(t),y(waveform(t)));else g.lineTo(x(t),y(waveform(t)));}
+ g.strokeStyle='#b3c4d4';g.lineWidth=3;g.stroke();
+ for(let i=0;i/rate<=span;i++){
+  const t=i/rate,q=quantize(waveform(t),depth),next=Math.min((i+1)/rate,span);
+  line(x(t),y(q),x(next),y(q),'#8cf6d3',1.7);
+  if(rate<=8000)line(x(t),y(0),x(t),y(q),'#496f69');
+  g.beginPath();g.arc(x(t),y(q),rate<=2000?5:rate<=8000?3:1.5,0,tau);g.fillStyle='#8cf6d3';g.fill();
+ }
+ $('audio-total').textContent=number(rate)+' 回 × '+depth+' bit ÷ 8 ＝ '+number(rate*depth/8)+' B／秒（モノラル）';
+}
+let ctx,source,soundRequest=0;
+function stopAudio(){soundRequest++;if(source){try{source.stop();}catch{}source=null;}}
+async function play(rate,depth){
+ stopAudio();const ticket=soundRequest;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('audio unavailable');
+  ctx=ctx||new Audio();await ctx.resume();if(ticket!==soundRequest)return;
+  const hz=ctx.sampleRate,length=Math.round(hz*1.25),buffer=ctx.createBuffer(1,length,hz),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){
+   const t=i/hz, step=Math.floor(t*rate)/rate, env=Math.min(1,t*40,(1.25-t)*32),v=quantize(waveform(step),depth);
+   data[i]=v*env*.28;
+  }
+  source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start();
+ }catch{$('audio-total').textContent+=' ／ この端末では再生できませんでした。';}
+}
+$('samples').onchange=$('steps').onchange=()=>{stopAudio();renderWave();};
+$('sound-original').onclick=()=>play(44100,16);
+$('sound-changed').onclick=()=>play(+$('samples').value,+$('steps').value);
+$('sound-stop').onclick=stopAudio;renderWave();
+
+const unitNames=['B','kB','MB','GB','TB'],unitBtns=[];
+function showUnit(i){
+ const count=1000**i;
+ unitBtns.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+ $('unit-total').textContent='1 '+unitNames[i]+' ＝ '+number(count)+' B'+(i===0?' ＝ 8 bit':'');
+ $('capacity').replaceChildren();
+ for(const [name,size,suffix] of [['原稿用紙',1200,'枚'],['写真',3000000,'枚'],['曲',4000000,'曲']]){
+  const card=document.createElement('div'),strong=document.createElement('strong'),n=Math.floor(count/size);
+  strong.textContent=n?'約 '+number(n)+' '+suffix:'1 '+suffix+'未満';
+  card.append(name,strong);$('capacity').append(card);
+ }
+}
+for(const [i,n] of unitNames.entries()){
+ const b=document.createElement('button');b.textContent='1 '+n;b.onclick=()=>showUnit(i);$('unit-choices').append(b);unitBtns.push(b);
+}
+showUnit(2);
+
+for(const b of document.querySelectorAll('[data-guess]'))b.onclick=()=>{
+ $('disk-compare').hidden=false;
+ $('disk-answer').textContent=(b.dataset.guess==='1'?'正解！':'意外と少ない。')+' 約5 MBなら、1枚3 MBの写真は1枚ぶん。';
+};
+const cases={
+ copy:['友だちから、映画館で撮られた映像が送られてきた。自分も投稿する？',['面白いから再投稿する','転載せず、公式の動画を紹介する'],1,'同じデータをかんたんに複製できるからこそ、権利を確かめて共有しよう。'],
+ lost:['完成した作品データが、端末の故障で開けない。作業中からできる備えは？',['別の場所にもバックアップする','同じ端末の1か所にだけ保存する'],0,'データはコピーで劣化しにくくても、消失は起きる。別の場所の控えが役立つ。'],
+ offline:['ネットにつながらず、クラウドの発表資料が開かない。次回の備えは？',['オンライン版が開くまで待つ以外に備えない','学校のルールの範囲で端末内にもコピーを用意する'],1,'文字・画像・音を一つにまとめた資料も、通信できないと開けないことがある。事前にオフライン用の控えを。']
+};
+function showCase(id){
+ const [q,options,answer,why]=cases[id];$('case-text').textContent=q;$('case-options').replaceChildren();$('case-result').textContent='行動を選ぶと、理由が出ます。';
+ $('movie-example').hidden=id!=='copy';
+ for(const b of document.querySelectorAll('[data-case]'))b.setAttribute('aria-pressed',String(b.dataset.case===id));
+ for(const [i,text] of options.entries()){
+  const b=document.createElement('button');b.textContent=text;b.onclick=()=>{$('case-result').textContent=(answer===i?'その判断なら安心。':'その選択で困ることは？ ')+' '+why;};$('case-options').append(b);
+ }
+}
+for(const b of document.querySelectorAll('[data-case]'))b.onclick=()=>showCase(b.dataset.case);
+showCase('copy');
+selectChapter(Math.max(0,ids.indexOf(location.hash.slice(1))),false);
+
+</script>
+</body></html>
