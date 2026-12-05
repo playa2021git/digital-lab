@@ -1,0 +1,191 @@
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ルーティングとトレースルート｜DIGITAL LAB</title>
+<style>
+:root{color-scheme:dark;--bg:#091423;--fg:#edf6ff;--muted:#bbccdf;--edge:#3c536e;--a:#74efca;--b:#ffd187;--err:#ff9c9c;font:16px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#192e46,var(--bg) 65%);color:var(--fg)}main,header{max-width:1140px;margin:auto;padding:12px clamp(12px,3vw,29px)}a{color:var(--a)}h1,h2,p{margin:0}h1{font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.15}h2{font-size:1.27rem}.eyebrow{font-size:.73rem;font-weight:850;letter-spacing:.15em;color:var(--a)}.muted{color:var(--muted);font-size:.88rem}nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{margin:14px 0 10px}button,select,textarea{font:inherit;background:#162c44;color:var(--fg);border:1px solid var(--edge);border-radius:9px;padding:.5em .75em;min-height:42px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button[aria-pressed=true],.main-action{color:#091725;background:var(--a);border-color:var(--a);font-weight:780}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #fff4a1;outline-offset:2px}section{border:1px solid var(--edge);border-radius:16px;background:#102234;overflow:hidden}section .in{padding:12px clamp(10px,2.5vw,19px)}section h2+.muted{margin-bottom:10px}.stage{background:#091626}svg{display:block;width:100%;height:auto;max-height:320px}svg text{font:700 22px system-ui,sans-serif;text-anchor:middle;fill:var(--fg)}svg .small{font-size:17px;fill:var(--muted)}.stats{color:var(--muted);font-size:.87rem;margin-top:3px}.scene-note{min-height:1.6em;font-weight:750}details{margin-top:12px;color:var(--muted);font-size:.9rem}details p{margin:.6em 0}summary{cursor:pointer;color:var(--fg)}textarea{width:100%;min-height:105px;resize:vertical;font:14px ui-monospace,monospace;margin:.5em 0}.smallprint{margin:9px 0}.rail{list-style:none;display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:14px;margin:0}.hop{flex:0 0 min(155px,48vw);border:1px solid var(--edge);background:#142a43;border-radius:10px;padding:10px;text-align:left;overflow-wrap:anywhere}.hop:not(.seen){opacity:.58}.hop.current{outline:2px solid var(--a);outline-offset:-2px}.hop.missing{border-style:dashed}.hop b,.hop span,.hop small{display:block}.hop small{color:var(--muted);font-size:.77rem}.hop .topline{color:var(--a);font-size:.86rem}.orig{margin:8px 0;color:var(--b);font-weight:750}[hidden]{display:none!important}@media(max-width:580px){:root{font-size:14px}button{min-height:38px}svg text{font-size:25px}svg .small{font-size:19px}}
+</style></head><body>
+<header><a id="back" href="./network.html">← DIGITAL LAB 通信編</a></header>
+<main><p class="eyebrow">NETWORK LAB / ROUTES</p><h1>パケットの道をのぞく</h1>
+<nav aria-label="実験を切り替える"><button type="button" id="sim-tab" aria-pressed="true">05　回線が切れたら？</button><button type="button" id="trace-tab" aria-pressed="false">06　実測のホップを追う</button></nav>
+<section id="sim" aria-labelledby="simtitle">
+<div class="in"><h2 id="simtitle">1本切れても、別の道で届く？</h2><p class="muted">送信を始めてから上の回線を切ろう。次は下の回線も切ってみよう。</p>
+<div class="row"><button id="run" class="main-action">▶ 送る</button><button id="advance">一場面進む</button><button id="reset">↺ 最初に戻す</button><button id="cut-top" aria-pressed="false">上の回線を切る</button><button id="cut-bottom" aria-pressed="false">下の回線を切る</button></div></div>
+<div class="stage"><svg id="map" viewBox="0 0 775 276" role="img" aria-label="2つの経路を選べるネットワーク模式図"></svg></div>
+<div class="in"><p id="simstory" class="scene-note" role="status"></p><p id="counts" class="stats"></p></div>
+</section>
+<section id="trace" aria-labelledby="tracetitle" hidden>
+<div class="in"><h2 id="tracetitle">実測で見えた中継地点を、1つずつ見る</h2><p class="muted">ホップ＝中継地点を1つ通ること。これは観測記録の再生で、GIFのように同じパケットを撮影したものではありません。</p>
+<div class="row" id="samples" aria-label="公開された実測データ"></div><p id="origin" class="orig"></p>
+<div class="row"><button id="play-hops" class="main-action" disabled>▶ ホップを再生</button><button id="next-hop" disabled>1ホップ進む</button><button id="reset-hops" disabled>↺ 最初に戻す</button></div>
+</div>
+<div class="stage"><ol id="hoplist" class="rail" aria-label="観測結果のホップ"></ol></div>
+<div class="in"><p id="hopstory" class="scene-note" role="status">見本を選ぶか、下の欄に実測結果を貼り付けてください。</p>
+<details id="paste-box"><summary>先生PCで測った結果を貼る（外部送信なし）</summary>
+<p>学校で許可された宛先を使います。Windowsならコマンドプロンプトで <code>tracert -d 宛先</code>。使用を許可されたChromeOSのCroshなら <code>tracepath -n 宛先</code>。macOS・Linuxの <code>traceroute -n 宛先</code> にも対応。実測結果をコピーして貼り付けます。</p>
+<label for="input">実測ログ（IPv4 / IPv6）</label><textarea id="input" maxlength="24000" spellcheck="false" placeholder="tracert・traceroute・tracepath の結果を貼り付け"></textarea>
+<div class="row"><button id="import">貼り付けた結果を表示</button><button id="clear">ログと表示を消す</button><label><input id="mask" type="checkbox" checked> 貼り付けたログのIPを画面上で隠す</label></div>
+<p class="smallprint">貼り付けたログはこのページの中だけで処理し、送信・保存しません。投影時は入力欄を閉じてください。学校の端末で使えない場合は公開実測を使い、制限の解除は不要です。</p></details>
+</div></section>
+<details id="explain"><summary>見えたことを言葉にする</summary><p id="explainer"></p><p id="sources"></p></details></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), SAMPLE_BANK=[{"kind":"atlas","label":"日本発","title":"日本 → K-root（193.0.14.129）｜2026/05/25 14:48 JST｜RIPE Atlas 測定5001 / 測定端末 #234","hops":[{"hop":1,"addr":"内部IP（非表示）","rtt":["2.11","1.69","1.64"]},{"hop":2,"addr":"202.232.15.209","rtt":["4.65","4.32","3.99"]},{"hop":3,"addr":"210.130.142.108","rtt":["7.8","8.15"]},{"hop":4,"addr":"210.173.176.85","rtt":["5.2","5.27","5.36"]},{"hop":5,"addr":"193.0.14.129","rtt":["4.51","4.21","4.57"]}]},{"kind":"atlas","label":"米国発","title":"米国 → K-root（193.0.14.129）｜2026/12/05 10:58 JST｜RIPE Atlas 測定5001 / 測定端末 #1000004","hops":[{"hop":1,"addr":"147.28.0.5","rtt":["0.23"]},{"hop":2,"addr":"147.28.0.3","rtt":["0.41","0.45","0.45"]},{"hop":3,"addr":"206.81.81.120","rtt":["6.92","4.17","3.93"]},{"hop":4,"addr":"193.0.14.129","rtt":["3.8","3.88","3.81"]}]},{"kind":"atlas","label":"ドイツ発","title":"ドイツ → K-root（193.0.14.129）｜2026/12/05 11:20 JST｜RIPE Atlas 測定5001 / 測定端末 #1000017","hops":[{"hop":1,"addr":"130.110.237.254","rtt":["0.4","0.38","0.39"]},{"hop":2,"addr":"130.61.6.82","rtt":["0.89","0.71","0.99"]},{"hop":3,"addr":"","rtt":[]},{"hop":4,"addr":"144.208.208.145","rtt":["13.55","12.22","12.23"]},{"hop":5,"addr":"144.208.208.151","rtt":["13.19","12.35","12.21"]},{"hop":6,"addr":"193.0.14.129","rtt":["12.24","12.59","12.09"]}]},{"kind":"atlas","label":"オーストラリア発","title":"オーストラリア → K-root（193.0.14.129）｜2026/12/05 10:55 JST｜RIPE Atlas 測定5001 / 測定端末 #1000","hops":[{"hop":1,"addr":"内部IP（非表示）","rtt":["2.0","1.98","2.07"]},{"hop":2,"addr":"58.162.26.5","rtt":["12.22","13.82","12.44"]},{"hop":3,"addr":"203.50.61.1","rtt":["11.29","10.71","11.76"]},{"hop":4,"addr":"203.50.61.0","rtt":["13.6","10.3","11.17"]},{"hop":5,"addr":"203.50.11.241","rtt":["15.07","13.13","17.94"]},{"hop":6,"addr":"139.130.130.194","rtt":["8.43","16.6","8.01"]},{"hop":7,"addr":"193.0.14.129","rtt":["11.85","21.37","15.13"]}]}];
+const dataSources='<a href="https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/tracert">tracert（Microsoft）</a> · <a href="https://atlas.ripe.net/docs/getting-started/built-in-measurements/">公開計測（RIPE Atlas）</a> · <a href="https://www.ripe.net/analyse/dns/k-root/">K-rootの配置（RIPE NCC）</a>';
+const nodes={S:[65,138],X:[202,138],U:[387,54],L:[387,223],Y:[572,138],D:[710,138]};
+const colors={base:'#526c88',current:'#74efca',cut:'#ff9c9c',packet:'#ffd187'};
+let topUp=true,bottomUp=true,t=0,nextAt=.1,readyAt=0,route='U',simActive=false,last=0,frame=0,sent=0,arrived=0,lost=0,ships=[];
+function graph(){const want=topUp?'U':bottomUp?'L':null;if(t>=readyAt)route=want;}
+function segment(p,when){return Math.floor((when-p.at)/.53);}
+function engine(dt){
+ t+=dt;graph();
+ if(t>=nextAt){
+  if(route){ships.push({id:++sent,at:nextAt,via:route});}
+  nextAt+=.75;
+ }
+ ships=ships.filter(p=>{
+  const i=segment(p,t);
+  if(i===1&&!(p.via==='U'?topUp:bottomUp)){lost++;return false;}
+  if(i>=4){arrived++;return false;}return true;
+ });
+}
+const links=[['S','X'],['X','U'],['U','Y'],['X','L'],['L','Y'],['Y','D']];
+function svgLine(a,b,c,dash){return '<path d="M'+nodes[a].join(' ')+' L'+nodes[b].join(' ')+'" fill="none" stroke="'+c+'" stroke-width="7" stroke-linecap="round" '+(dash?'stroke-dasharray="10 10"':'')+'/>';}
+function renderSim(){
+ let g='';
+ for(const [a,b] of links){
+  const via=a==='U'||b==='U'?'U':a==='L'||b==='L'?'L':null;
+  const cut=b==='U'&&!topUp||b==='L'&&!bottomUp;
+  const active=route&&(via===null||via===route);
+  g+=svgLine(a,b,cut?colors.cut:active?colors.current:colors.base,cut);
+  if(cut){const [x,y]=nodes[b];g+='<text x="290" y="'+((y+nodes[a][1])/2-12)+'" style="fill:#ffb6b6">×</text>';}
+ }
+ for(const [id,[x,y]] of Object.entries(nodes)){
+  const label={S:'送信',D:'受信',X:'R1',U:'R2',L:'R3',Y:'R4'}[id];
+  g+='<rect x="'+(x-33)+'" y="'+(y-25)+'" width="66" height="50" rx="12" fill="#203a52" stroke="#7399bd" stroke-width="2"/><text x="'+x+'" y="'+(y+7)+'">'+label+'</text>';
+ }
+ g+='<text class="small" x="389" y="16">上の道</text><text class="small" x="389" y="269">下の道</text>';
+ for(const p of ships){
+  const path=['S','X',p.via,'Y','D'],i=segment(p,t);
+  const [ax,ay]=nodes[path[i]], [bx,by]=nodes[path[i+1]], f=((t-p.at)/.53)%1;
+  const x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
+  g+='<circle cx="'+x+'" cy="'+y+'" r="13" fill="'+colors.packet+'"/><text x="'+x+'" y="'+(y+5)+'" style="font-size:14px;fill:#101b2e">'+p.id+'</text>';
+ }
+ $('map').innerHTML=g;
+ const s=t<readyAt?'障害を検知し、次に通る道を計算し直している。':!route?'2本とも切れた。代わりの道がないので届かない。':route==='L'?'新しいパケットは下の道へ。別の道があるので通信を続けられる。':'上の道を使う。受信の数が増えるか見てみよう。';
+ if($('simstory').textContent!==s)$('simstory').textContent=s;
+ $('counts').textContent='送信 '+sent+' ／ 到着 '+arrived+' ／ 途中で失った '+lost;
+ $('run').textContent=simActive?'⏸ 一時停止':'▶ 送る';
+ for(const [key,up] of [['top',topUp],['bottom',bottomUp]]){
+  const b=$('cut-'+key);b.setAttribute('aria-pressed',!up);b.textContent=(key==='top'?'上':'下')+'の回線を'+(up?'切る':'戻す');
+ }
+}
+function stopSim(){simActive=false;cancelAnimationFrame(frame);}
+function tick(now){if(!simActive)return;engine(Math.min(.12,(now-last)/1000));last=now;renderSim();frame=requestAnimationFrame(tick);}
+$('run').onclick=()=>{if(simActive)stopSim();else{simActive=true;last=performance.now();frame=requestAnimationFrame(tick);}renderSim();};
+$('advance').onclick=()=>{stopSim();for(let j=0;j<40;j++)engine(.025);renderSim();};
+$('reset').onclick=()=>{stopSim();topUp=bottomUp=true;t=readyAt=sent=arrived=lost=0;nextAt=.1;route='U';ships=[];renderSim();};
+function toggle(which){if(which==='top')topUp=!topUp;else bottomUp=!bottomUp;readyAt=t+1.2;renderSim();}
+$('cut-top').onclick=()=>toggle('top');$('cut-bottom').onclick=()=>toggle('bottom');
+
+function addressOf(s){
+ for(const part of s.split(/\s+/)){
+  const candidate=part.replace(/^[[(]|[),\]]$/g,'').replace(/%[\w.-]+$/,'');
+  if(/^(?:\d{1,3}\.){3}\d{1,3}$/.test(candidate)&&candidate.split('.').every(n=>+n<=255))return candidate;
+  if(candidate.includes(':')&&/^[a-f\d:.]+$/i.test(candidate)){
+   try{new URL('http://['+candidate+']/');return candidate;}catch{}
+  }
+ }
+ return '';
+}
+function parseTrace(log){
+ const hops=new Map();
+ for(const line of log.slice(0,24000).split(/\r?\n/)){
+  const m=line.match(/^\s*(\d{1,2})(?:\??:|\s)\s*(.*)$/);
+  if(!m||+m[1]<1||+m[1]>64)continue;
+  const [,n,tail]=m;
+  const addr=addressOf(tail);
+  const rtt=Array.from(tail.matchAll(/(<\s*)?(\d+(?:[.,]\d+)?)\s*ms\b/gi),r=>((r[1]?'<':'')+r[2].replace(',','.')));
+  if(!addr&&!rtt.length&&!/\*|no reply|timed? out|タイムアウト|応答なし|unreachable/i.test(tail))continue;
+  const hop=+n, prior=hops.get(hop);
+  if(!prior||(!prior.addr&&addr))hops.set(hop,{hop,addr,rtt});
+ }
+ return [...hops.values()].sort((a,b)=>a.hop-b.hop);
+}
+let data=null,position=0,playback=null;
+function stopTrace(){clearInterval(playback);playback=null;}
+function loadTrace(next){stopTrace();data=next;position=0;buildTrace();}
+function buildTrace(){
+ const list=$('hoplist');list.replaceChildren();
+ $('origin').textContent=data?.title??'';
+ if(data)for(const h of data.hops){
+  const li=document.createElement('li');li.className='hop'+(h.addr?'':' missing');
+  const top=document.createElement('b');top.className='topline';top.textContent='HOP '+h.hop;
+  const from=document.createElement('span');from.textContent=h.addr?(data.kind==='local'&&$('mask').checked?'IP非表示':h.addr):'応答を表示できない';
+  const rtt=document.createElement('small');rtt.textContent=h.rtt.length?h.rtt.join(' ／ ')+' ms':'—';
+  li.append(top,from,rtt);list.append(li);
+ }
+ list.scrollLeft=0;renderTrace();
+}
+function renderTrace(autoscroll=false){
+ const count=data?.hops?.length??0;
+ const items=$('hoplist').children;
+ for(let i=0;i<items.length;i++){
+  items[i].classList.toggle('seen',i<position);items[i].classList.toggle('current',i===position-1);
+  if(i===position-1)items[i].setAttribute('aria-current','step');else items[i].removeAttribute('aria-current');
+ }
+ if(autoscroll&&items[position-1]){
+  const list=$('hoplist'),cur=items[position-1];
+  list.scrollLeft+=cur.getBoundingClientRect().left-list.getBoundingClientRect().left-14;
+ }
+ $('play-hops').disabled=count===0;
+ $('next-hop').disabled=!count||position>=count;
+ $('reset-hops').disabled=!count;
+ $('play-hops').textContent=playback?'⏸ 一時停止':position&&position===count?'▶ もう一度':'▶ ホップを再生';
+ if(!count){$('hopstory').textContent='見本を選ぶか、下の欄に実測結果を貼り付けてください。';return;}
+ if(!position){$('hopstory').textContent='記録 '+count+' 行。再生すると、観測された中継地点を順に読み取れます。';return;}
+ const h=data.hops[position-1];
+ $('hopstory').textContent='ホップ '+h.hop+'：'+(h.addr?'応答あり。msは測定元からの往復時間。':'応答が表示されない。後ろで応答が続くこともあり、これだけでは障害といえない。')+(position===count?(data.kind==='atlas'?'　この実測では宛先に応答がありました。':'　観測記録はここまで。'):'');
+}
+function stepTrace(){
+ if(!data)return;
+ position=Math.min(data.hops.length,position+1);
+ if(position===data.hops.length)stopTrace();
+ renderTrace(true);
+}
+$('play-hops').onclick=()=>{
+ if(playback){stopTrace();renderTrace();return;}
+ if(!data)return;
+ if(position===data.hops.length){position=0;$('hoplist').scrollLeft=0;}
+ playback=setInterval(stepTrace,690);stepTrace();
+};
+$('next-hop').onclick=()=>{stopTrace();stepTrace();};
+$('reset-hops').onclick=()=>{stopTrace();position=0;$('hoplist').scrollLeft=0;renderTrace();};
+$('import').onclick=()=>{
+ const hops=parseTrace($('input').value);
+ if(!hops.length){loadTrace(null);$('hopstory').textContent='ホップの行が見つかりません。測定結果の先頭から貼り付けてください。';return;}
+ loadTrace({kind:'local',title:'先生PCの実測（貼り付けた記録）',hops});
+ $('paste-box').open=false;$('play-hops').focus({preventScroll:true});
+};
+$('clear').onclick=()=>{$('input').value='';loadTrace(null);};
+$('mask').onchange=()=>{if(data?.kind==='local'){stopTrace();buildTrace();}};
+for(const entry of SAMPLE_BANK){
+ const b=document.createElement('button');b.type='button';b.textContent=entry.label;
+ b.onclick=()=>loadTrace(entry);$('samples').append(b);
+}
+if(SAMPLE_BANK.length===0){
+ const a=document.createElement('a');a.href='https://atlas.ripe.net/measurements/5001/';a.textContent='RIPE Atlasの公開測定を見る';$('samples').append(a);
+}
+function tab(which){
+ const trace=which==='trace';
+ stopSim();stopTrace();$('sim').hidden=trace;$('trace').hidden=!trace;
+ $('sim-tab').setAttribute('aria-pressed',!trace);$('trace-tab').setAttribute('aria-pressed',trace);
+ $('explainer').textContent=trace?'tracerouteは、届く範囲を1ホップずつ広げた複数の試験パケットへの応答を記録します。無応答の行は、通信の断線やサービスの停止と同じではありません。番号は観測された順番で、地図上の所在地や通ったケーブルの位置は分かりません。公開見本は記載の測定地点からの記録で、自分の端末からの測定ではありません。K-rootは各地に同じIPで応答する設備があるため、同じ宛先IPでも同じ建物に届いたとは限りません。':'別の道があり、ルーターが障害を検知して次の行き先を更新できると、新しいパケットを迂回させられます。すでに失われたパケットがその場で戻ってくるわけではありません。TCPのように必要に応じて再送する方式もあります。図の1.2秒は説明用で、実際の復旧時間とは異なります。';
+ $('sources').innerHTML=trace?dataSources:'<a href="https://www.rfc-editor.org/rfc/rfc2328.html#section-16">経路の再計算の一例：OSPF（RFC 2328）</a> · <a href="https://www.rfc-editor.org/rfc/rfc9293.html">TCP（RFC 9293）</a>';
+ if(trace){if(!data&&SAMPLE_BANK.length)loadTrace(SAMPLE_BANK[0]);else renderTrace();}else renderSim();
+}
+$('sim-tab').onclick=()=>{location.hash='simulation';tab('simulation');};
+$('trace-tab').onclick=()=>{location.hash='trace';tab('trace');};
+window.addEventListener('hashchange',()=>{if(($('sim').hidden)!==(location.hash==='#trace'))tab(location.hash.slice(1));});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSim();stopTrace();renderTrace();renderSim();}});
+tab(location.hash.slice(1));
+</script></body></html>

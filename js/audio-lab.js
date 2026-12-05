@@ -32,16 +32,24 @@ const library={
   instrument:[new URL('../assets/audio/piano.mp3',import.meta.url),'FluidR3 GMのピアノ音源（C4）です。']
 };
 export function mount(root,signal){
-  root.innerHTML=`<section class="panel stack audio-source"><div class="controls"><label>音源<select id="sound">${options(items,'sine')}</select></label><label id="tone-control">周波数 <output id="freq-value"></output><input type="range" id="frequency" min="20" max="2000" value="440"></label><label>音声ファイル（最大10 MiB）<br><input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"></label><button id="microphone">マイクを開始</button><button id="recording" disabled>録音開始</button></div>
+  root.innerHTML=`<section class="panel stack guided audio-start" aria-labelledby="audio-start-title">
+  <h2 id="audio-start-title">同じ音でも、記録のしかたで変わる</h2>
+  <div class="row" role="group" aria-label="音の記録条件を比較">
+  <button type="button" data-audio-preset="reference">① 基準：点も段階も多い</button>
+  <button type="button" data-audio-preset="time">② 点だけ減らす</button>
+  <button type="button" data-audio-preset="levels">③ 段階だけ減らす</button></div>
+  <p class="hint" id="audio-compare-note" aria-live="polite">①と②、①と③を比べよう。変えるのは一度に一つ。</p>
+  <div class="row"><button type="button" id="quick-before">▶ 元の音</button><button type="button" id="quick-after">▶ 変換した音</button><button type="button" id="quick-stop">■ 停止</button></div></section><section class="panel stack audio-source"><div class="controls"><label>音源<select id="sound">${options(items,'sine')}</select></label><label id="tone-control">周波数 <output id="freq-value"></output><input type="range" id="frequency" min="20" max="2000" value="440"></label><label>音声ファイル（最大10 MiB）<br><input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"></label><button id="microphone">マイクを開始</button><button id="recording" disabled>録音開始</button></div>
   <output id="audio-status" role="status" class="hint"></output>
   <div class="controls"><label>標本化周波数<select id="rate">${options([...rates.map(n=>[n,n+' Hz']),['custom','自由入力']],8000)}</select></label><label id="rate-box" hidden>自由入力 Hz<input id="custom-rate" type="number" value="1200" min="100" max="48000"></label><label>量子化ビット数<select id="depth">${options([16,12,8,6,4,3,2,1].map(n=>[n,n+' bit']),8)}</select></label><label>チャンネル<select id="channels">${options([[1,'モノラル'],[2,'ステレオ']],1)}</select></label><label><input type="checkbox" id="filter"> アンチエイリアスフィルター</label></div></section>
-  <section class="panel stack audio-scope"><h2>デジタルオシロスコープ</h2><canvas class="display-canvas scope" width="1100" height="386" tabindex="0" aria-label="波形。クリックで標本を選択。左右キーで標本を移動。"></canvas>
+  <section class="panel stack audio-scope"><h2>デジタルオシロスコープ</h2><p class="hint">線：元の波形　□：測った値　●：丸めて記録した値</p><canvas class="display-canvas scope" width="1100" height="386" tabindex="0" aria-label="波形。クリックで標本を選択。左右キーで標本を移動。"></canvas>
   <div class="audio-checks">${[['original','元の波形',true],['samples','標本点',true],['quantized','量子化点',true],['connected','点を結んだ波形',false],['hold','階段（保持）',false],['values','測定点の数値',false],['binary','2進数',false],['freeze','波形を一時停止',false]].map(([id,label,on])=>`<label><input type="checkbox" id="${id}" ${on?'checked':''}> ${label}</label>`).join('')}</div>
   <div class="controls"><button id="prev" aria-label="左へ移動">←</button><label>表示位置 <output id="position-value"></output><input type="range" id="position" min="0" max="2" step=".000001" value="0"></label><button id="next" aria-label="右へ移動">→</button><label>時間の拡大 <output id="window-value"></output><input type="range" id="time-zoom" min="0" max="4.3" step=".01" value="0.8"></label><label>振幅の拡大 <output id="amplification-value"></output><input type="range" id="amplification" min="1" max="8" step=".25" value="1"></label></div><output id="selected-sample" class="readout"></output></section>
   <section class="panel stack audio-playback"><h2>元の音と変換した音を聴き比べる</h2><div class="controls"><label>再生する音<select id="listen">${options([['before','元の音'],['after','変換した音']],'after')}</select></label><button id="play">▶ 再生</button><button id="pause">一時停止</button><button id="stop">停止</button><label>再生位置 <output id="seek-value"></output><input id="seek" type="range" min="0" max="2" step=".001" value="0"></label><label>音量 <output id="volume-value"></output><input id="volume" type="range" min="0" max=".5" step=".01" value=".12"></label></div><p class="hint">変換した音は表示と同じ量子化データを再生します。ブラウザの再生下限を下回る周波数では線形補間して再生します。マイクは録音後に再生できます。</p></section>
   <section class="panel stack audio-pcm"><h2>非圧縮PCM相当のデータ量</h2><output id="pcm-result" class="stats"></output><p class="hint">計算式は Hz × ビット数 × チャンネル数 × 秒数 ÷ 8。ビットを隙間なく詰めた理論値で、WAVファイルのヘッダーや実際の格納形式は含みません。</p></section>`;
 
   const get=id=>root.querySelector('#'+id);
+  root.querySelector('.audio-playback').after(root.querySelector('.audio-source'));
   const g=root.querySelector('canvas').getContext('2d'), view=g.canvas;
   const bounds={x:49,y:20,w:1030,h:325};
   let context,gain,node,startedAt=0,playingDuration=0,seek=0,frame=0;
@@ -104,6 +112,12 @@ export function mount(root,signal){
     for(let i=0;i<=4;i++){const py=y+h*i/4;g.moveTo(x,py);g.lineTo(x+w,py);g.fillText(String((1-i/2)/amp).slice(0,6),x-6,py+4);}
     g.stroke();
     if(!source || !converted)return;
+    if(depth()<=3){
+      const levels=2**depth();
+      g.save();g.strokeStyle='#b3e0a36e';g.setLineDash([5,5]);g.beginPath();
+      for(let i=0;i<levels;i++){const line=yy(-1+2*i/(levels-1));if(line>=y&&line<=y+h){g.moveTo(x,line);g.lineTo(x+w,line);}}
+      g.stroke();g.restore();
+    }
     const rate=converted.rate, length=converted.raw.length, step=Math.max(1,Math.floor(span*rate/(w*1.5)));
     const first=Math.max(0,Math.floor(start*rate)),last=Math.min(length-1,Math.ceil((start+span)*rate));
     g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.lineWidth=1.7;
@@ -316,5 +330,38 @@ export function mount(root,signal){
   get('volume').oninput=()=>{const value=+get('volume').value;get('volume-value').textContent=number(value*100)+'%';if(gain)gain.gain.setTargetAtTime(value,context.currentTime,.02);};
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(stream){stopMic();status('画面を離れたためマイクを停止しました。');}else ++micRevision;cancelAnimationFrame(frame);frame=0;}else scheduleFrame();},{signal});
   signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);clearTimeout(updateTimer);stopMic();pause();context?.close();});
-  get('volume').oninput();openSound('sine');
+  const presets={
+    reference:[8000,8,'基準：1秒に8,000回測り、256段階で記録。'],
+    time:[1000,8,'点だけ減らした：1秒に1,000回。横に並ぶ点の間隔が広がる。段階は256のまま。'],
+    levels:[8000,2,'段階だけ減らした：4段階。点が上下どの高さに丸められるか、波形の破線に注目。']
+  };
+  const presetButtons=[...root.querySelectorAll('[data-audio-preset]')];
+  function markPreset(key){
+    for(const button of presetButtons)button.setAttribute('aria-pressed',button.dataset.audioPreset===key);
+  }
+  function applyPreset(key){
+    const [rate,bits,note]=presets[key];
+    get('rate').value=rate;get('depth').value=bits;get('channels').value=1;
+    get('filter').checked=false;get('frequency').value=440;
+    get('position').value=0;get('time-zoom').value=2;
+    get('amplification').value=1;
+    for(const layer of ['original','samples','quantized','freeze'])get(layer).checked=true;
+    for(const layer of ['connected','hold','values','binary'])get(layer).checked=false;
+    markPreset(key);get('audio-compare-note').textContent=note;
+    openSound('sine');
+  }
+  for(const button of presetButtons)button.onclick=()=>applyPreset(button.dataset.audioPreset);
+  for(const id of ['sound','frequency','rate','custom-rate','depth','channels','filter','audio-file','microphone']){
+    get(id).addEventListener(id==='sound'||id==='audio-file'?'change':id==='microphone'?'click':'input',()=>{
+      markPreset('');get('audio-compare-note').textContent='手動設定で比較中。上の3つのボタンで基本の比較に戻せます。';
+    });
+  }
+  function hear(which){
+    if(!converted||state==='mic'){status('再生できる音源を選んでください。');return;}
+    pause(true);syncPosition(0);get('listen').value=which;draw();play();
+  }
+  get('quick-before').onclick=()=>hear('before');
+  get('quick-after').onclick=()=>hear('after');
+  get('quick-stop').onclick=()=>get('stop').click();
+  get('volume').oninput();applyPreset('reference');
 }

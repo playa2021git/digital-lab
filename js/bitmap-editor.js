@@ -14,8 +14,12 @@ function drawGlyph(g,text,w,h) {
   g.fillStyle='#121923';g.font=`700 ${w*(text.length>2?.65:.82)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h*.52,w*.93);
 }
 export function mount(root) {
-  root.innerHTML=`<section class="panel stack"><h2>輪郭を画素に変換</h2><div class="controls"><label>文字 <input id="glyph" maxlength="8" value="技" size="6"></label><label>解像度<select id="glyph-size">${options([128,64,32,24,16,12,8,4].map(n=>[n,`${n}×${n}`]),16)}</select></label><label>白黒のしきい値 <output id="threshold-value"></output><input type="range" id="threshold" min="0" max="255" value="145"></label></div>
-  <div class="split"><div><h3>滑らかな文字</h3><canvas class="display-canvas square" width="384" height="384" aria-label="元の文字"></canvas></div><div><h3>2値化した文字</h3><canvas class="display-canvas square" width="384" height="384" aria-label="ドット化した文字"></canvas></div></div></section>
+  root.innerHTML=`<section class="panel stack"><h2>同じ文字、マスの数を減らすと読める？</h2>
+  <div class="row" role="group" aria-label="マスの数を比較"><button type="button" data-glyph-size="32">32×32（細かい）</button><button type="button" data-glyph-size="8">8×8（粗い）</button><button type="button" data-glyph-size="4">4×4（もっと粗い）</button></div>
+  <p class="hint">黒いマスは1、白いマスは0。右の文字は、マスごとの0と1で形を表している。</p>
+  <div class="controls"><label>文字 <input id="glyph" maxlength="8" value="技" size="6"></label><label>解像度<select id="glyph-size">${options([128,64,32,24,16,12,8,4].map(n=>[n,`${n}×${n}`]),16)}</select></label><label>白黒のしきい値 <output id="threshold-value"></output><input type="range" id="threshold" min="0" max="255" value="145"></label></div>
+  <div class="split"><div><h3>滑らかな文字</h3><canvas class="display-canvas square" width="384" height="384" aria-label="元の文字"></canvas></div><div><h3>2値化した文字</h3><canvas class="display-canvas square" width="384" height="384" aria-label="ドット化した文字"></canvas></div></div>
+  <div class="row"><output id="glyph-count" aria-live="polite"></output><button type="button" id="edit-glyph">この形を8×8の格子で編集 ↓</button></div></section>
   <section class="panel stack"><h2>0・1のお絵描き</h2><div class="controls"><label>格子<select id="grid-size">${options([8,16,32].map(n=>[n,`${n}×${n}`]),8)}</select></label><label>見本<select id="pattern">${options([['','選択'],...Object.keys(patterns)],'')}</select></label><label>ツール<select id="tool">${options([['toggle','0・1を反転'],['pen','ペン（1）'],['erase','消しゴム（0）']],'toggle')}</select></label><label><input id="labels" type="checkbox" checked> 0・1を表示</label></div>
   <div class="split"><div id="bitmap" class="bitmap-grid" role="group" aria-label="ドット絵の格子"></div><div class="stack"><label>2進数データ<textarea id="bitmap-data" rows="8" maxlength="2200" spellcheck="false"></textarea></label><div class="row"><button id="copy">コピー</button><button id="restore">データから復元</button></div><output id="bitmap-status" class="hint"></output></div></div>
   <div class="row"><button id="invert">白黒反転</button><button id="clear">全消去</button><button id="undo">元に戻す</button><button id="redo">やり直す</button></div></section>`;
@@ -25,6 +29,8 @@ export function mount(root) {
   function glyph() {
     const text=get('glyph').value, n=+get('glyph-size').value, limit=+get('threshold').value;
     get('threshold-value').textContent=limit;
+    get('glyph-count').textContent=`${n} × ${n} ＝ ${n*n} マス（1マス1ビット）`;
+    for(const button of root.querySelectorAll('[data-glyph-size]'))button.setAttribute('aria-pressed',+button.dataset.glyphSize===n);
     drawGlyph(smooth.getContext('2d'),text,384,384);
     low.width=low.height=n;
     const l=low.getContext('2d',{willReadFrequently:true});
@@ -37,6 +43,7 @@ export function mount(root) {
     }
   }
   for(const id of ['glyph','glyph-size','threshold'])get(id).oninput=glyph;
+  for(const button of root.querySelectorAll('[data-glyph-size]'))button.onclick=()=>{get('glyph-size').value=button.dataset.glyphSize;glyph();};
   glyph();
   let size=8, bits=new Uint8Array(64), undo=[], redo=[];
   const grid=get('bitmap');
@@ -65,6 +72,15 @@ export function mount(root) {
   }
   function save(){undo.push([size,bits.slice()]);if(undo.length>64)undo.shift();redo=[];get('bitmap-status').textContent='';}
   function history(from,to){if(!from.length)return;to.push([size,bits]);[size,bits]=from.pop();get('grid-size').value=size;get('pattern').value='';build();}
+  get('edit-glyph').onclick=()=>{
+    get('glyph-size').value='8';glyph();
+    const data=low.getContext('2d',{willReadFrequently:true}).getImageData(0,0,8,8).data;
+    save();size=8;
+    bits=Uint8Array.from({length:64},(_,i)=>+(data[i*4]<+get('threshold').value));
+    get('grid-size').value='8';get('pattern').value='';build();
+    grid.firstElementChild.focus();
+    get('bitmap-status').textContent='上の文字を写しました。マスを押して、0と1を入れ替えよう。';
+  };
   get('undo').onclick=()=>history(undo,redo);get('redo').onclick=()=>history(redo,undo);
   get('labels').onchange=()=>{for(let i=0;i<bits.length;i++)paint(i);};
   get('grid-size').onchange=()=>{save();size=+get('grid-size').value;bits=new Uint8Array(size*size);get('pattern').value='';build();};

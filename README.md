@@ -55,3 +55,11 @@ TEST_URL=http://localhost:3000/ CHROMIUM=/usr/bin/chromium node tests/smoke.cjs
 通常・低速化したChromiumで演算、8実験室の操作、録音の模擬入力と権限拒否、ダウンロード、プロジェクト相当のサブパスを確認します。実機のマイクや電子黒板での表示は機器ごとに異なります。
 
 © 2026 Masaya Kondo · アプリのライセンスは [LICENSE](LICENSE) を参照。
+
+## 通信実験室
+
+ホームの「通信をのぞく」から `network.html` に進めます。共有LAN区間を通るパケット、動画の先読み、IPによる経路選択、公開鍵と秘密鍵を1画面ずつ操作できます。通信は全て模式図で、外部サービスとの通信や実際の暗号化は行いません。「図を大きく」で投影用表示にできます。
+
+`TEST_URL=http://localhost:3000/ CHROMIUM=/usr/bin/chromium node tests/network.cjs` で、ホームからの遷移と各実験を確認できます。
+
+「05–06 迂回・トレースルート」では、迂回シミュレーションと実測記録の再生を分けています。公開例は [RIPE Atlas 測定5001](https://atlas.ripe.net/measurements/5001/) から選んだ記録です。測定端末の国名は Atlas のプローブ情報、日時は JST 表示です。実測ログの貼り付けは端末内で処理します。このページ自身はネットワーク計測を実行しません。テストは `node tests/routing.cjs`（環境変数は上記と同じ）です。

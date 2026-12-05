@@ -124,6 +124,11 @@ const {chromium} = require('playwright');
     await page.locator('.pattern-scale summary').click();
     await matches('#patterns-64-count','18,446,744,073,709,551,616');
     await page.locator('.pattern-scale summary').click();
+    await matches('#ascii-glyph','A');
+    await page.locator('#ascii-switches button').nth(2).click();
+    assert.equal(await by('ascii-glyph').textContent(),'a');
+    await by('reset-ascii').click();
+    assert.equal(await by('ascii-glyph').textContent(),'A');
     await by('code-input').fill('Aaあ漢');
     assert.deepEqual(await page.locator('.code-match code').allTextContents(), ['01000001','01100001','11100011 10000001 10000010','11100110 10111100 10100010']);
     assert.equal(await page.locator('.code-extra').getAttribute('open'),null);
@@ -171,6 +176,13 @@ const {chromium} = require('playwright');
     await by('bitmap-data').fill('1'.repeat(64));
     await by('restore').click();
     assert.equal(await page.locator('.bitmap-grid button[aria-pressed=true]').count(),64);
+    await page.locator('[data-glyph-size="4"]').click();
+    await matches('#glyph-count','16 マス');
+    await by('edit-glyph').click();
+    const transferred=await by('bitmap-data').inputValue();
+    assert.match(transferred,/0/);
+    assert.match(transferred,/1/);
+    await matches('#glyph-count','64 マス');
     await go('rgb-color');
     await matches('#rgb-result','#2FD2B4');
     await by('bits-0').locator('button').last().click();
@@ -178,6 +190,21 @@ const {chromium} = require('playwright');
     await by('palette').selectOption('idx4');
     await matches('#palette-result','パレット');
     await go('audio-lab');
+    await page.locator('[data-audio-preset=time]').click();
+    assert.equal(await by('rate').inputValue(),'1000');
+    assert.equal(await by('depth').inputValue(),'8');
+    await matches('#selected-sample','標本間隔 1 ms');
+    await page.locator('[data-audio-preset=levels]').click();
+    assert.equal(await by('rate').inputValue(),'8000');
+    assert.equal(await by('depth').inputValue(),'2');
+    await matches('#pcm-result','4 段階');
+    await by('quick-before').click();
+    assert.equal(await by('listen').inputValue(),'before');
+    await page.waitForFunction(()=>!document.querySelector('#pause').disabled);
+    await by('quick-after').click();
+    assert.equal(await by('listen').inputValue(),'after');
+    await page.waitForFunction(()=>!document.querySelector('#pause').disabled);
+    await by('quick-stop').click();
     await by('depth').selectOption('2');
     await matches('#pcm-result','4 段階');
     await matches('#selected-sample','／ 10 ／');
@@ -217,12 +244,12 @@ const {chromium} = require('playwright');
     await matches('#digital-result','2 m');
     const firstScreen = {
       '': ['.card-grid'],
-      'character-code': ['#digit-count', '#code-input', '.code-current'],
+      'character-code': ['#ascii-switches', '#ascii-glyph', '#digit-count'],
       'data-size': ['#unit-label', '#capacity-result', '.capacity-examples tbody tr:first-child'],
       'image-resolution': ['#resolution', '#pixel', '#pixel-data'],
       'bitmap-editor': ['#threshold', '#bitmap', '#restore'],
       'rgb-color': ['#rgb-result', '#palette', '.color-reduction .display-canvas'],
-      'audio-lab': ['#play', '.scope', '#selected-sample'],
+      'audio-lab': ['#quick-after', '.scope', '#selected-sample'],
       'compression': ['#format', '#save-file', '#compression-data'],
       'analog-digital': ['#analogue', '#digital-result', '#sampled'],
     };

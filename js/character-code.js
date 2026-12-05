@@ -135,6 +135,14 @@ function mountPatterns(root) {
 
 export function mount(root) {
   root.innerHTML = `
+    <section class="panel stack guided" aria-labelledby="bit-switch-title">
+      <h2 id="bit-switch-title">1つだけ変えると、別の文字になる？</h2>
+      <p class="hint">最初は大文字の A。左から3番目のスイッチを押してみよう。</p>
+      <div class="guided-code"><div id="ascii-switches" class="bit-switches" role="group" aria-label="8個のビットスイッチ"></div>
+      <span aria-hidden="true">→</span><output id="ascii-glyph" aria-label="表示される文字" aria-live="polite"></output></div>
+      <div class="row"><button id="reset-ascii" type="button">A に戻す</button><a href="#bitmap-editor">文字の形をドットで見る →</a></div>
+      <p class="hint">これは文字の形ではなく、どの文字を表示するかを表す番号。下の表で日本語や絵文字は何バイトか比べてみよう。</p>
+    </section>
     <section class="panel stack binary-lesson" aria-labelledby="binary-heading">
       <div class="lesson-lead"><div>
         <h2 id="binary-heading"><span class="lesson-step">1</span> 0と1で、いくつ区別できる？</h2>
@@ -209,6 +217,27 @@ export function mount(root) {
         <p class="hint code-total"></p>
       </details>
     </section>`;
+  const switches = root.querySelector('#ascii-switches');
+  const result = root.querySelector('#ascii-glyph');
+  let value = 65;
+  const bits = Array.from({length: 8}, (_, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.onclick = () => { value ^= 1 << (7 - index); renderBits(); };
+    return button;
+  });
+  switches.append(...bits);
+  function renderBits() {
+    [...binary(value)].forEach((digit, i) => {
+      bits[i].textContent = digit;
+      bits[i].setAttribute('aria-label', `左から${i + 1}番目、${digit}`);
+      bits[i].setAttribute('aria-pressed', digit === '1');
+    });
+    result.textContent = value > 127 ? 'ASCIIの範囲外' : value >= 33 && value < 127
+      ? String.fromCharCode(value) : value === 32 ? '空白' : '制御文字';
+  }
+  root.querySelector('#reset-ascii').onclick = () => { value = 65; renderBits(); };
+  renderBits();
   mountPatterns(root);
   const input = root.querySelector('#code-input');
   const groups = root.querySelector('.code-groups');

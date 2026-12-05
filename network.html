@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通信をのぞく｜DIGITAL LAB</title>
+<style>
+:root{color-scheme:dark;--bg:#09121e;--panel:#101e2c;--edge:#30445a;--fg:#f0f7ff;--muted:#b5c8dc;--a:#72f2ce;--b:#ffd486;--blue:#a2c5ff;--ink:#0c1927;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#15283f,var(--bg) 70%);color:var(--fg)}button,select{font:inherit}a{color:var(--a)}button,select{border:1px solid var(--edge);border-radius:10px;background:#172b40;color:var(--fg);padding:.57em .86em;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--a)}:focus-visible{outline:3px solid #b3f5ff;outline-offset:3px}button[aria-pressed=true],.primary{background:var(--a);border-color:var(--a);color:var(--ink);font-weight:800}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+header,main{max-width:1180px;margin:auto;padding-inline:clamp(14px,3vw,32px)}header{min-height:56px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}header a{text-decoration:none;font-weight:800;letter-spacing:.09em}header span{color:var(--muted);font-size:.82rem;border-left:1px solid var(--edge);padding-left:12px}
+h1,h2,p{margin:0}.intro{margin:9px 0 14px}.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.14em;color:var(--a)}h1{font-size:clamp(1.75rem,4vw,2.7rem);line-height:1.25}.lede{color:var(--muted);margin-top:5px}.labs,.buttons,.lesson-actions,.stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.labs{margin-bottom:12px}.labs button{flex:1;white-space:nowrap;text-align:left}.extended{font-size:.9rem;font-weight:750;padding:.4em .6em}.labs b{font-variant-numeric:tabular-nums;margin-right:.45em}
+#theatre{background:var(--panel);border:1px solid var(--edge);border-radius:17px;overflow:hidden}
+.lesson-head,.lesson-foot,.lesson-actions{padding:11px clamp(12px,2vw,23px)}.lesson-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px}.lesson-head h2{font-size:clamp(1.07rem,2.4vw,1.45rem)}.hint{font-size:.87rem;color:var(--muted)}.lesson-actions{padding-top:0;gap:6px}.lesson-actions button{min-height:38px;padding:.42em .72em}.board{background:#0a1523;padding:0 9px}.board svg{display:block;margin:auto;width:100%;max-width:1050px;height:auto;max-height:309px}.board .link{fill:none;stroke:#4c6884;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.board .shared{stroke:#89a7c8;stroke-width:9}.board .node{fill:#172a40;stroke:#547292;stroke-width:2}.board .node.active{fill:#1c473e;stroke:var(--a)}.board text{fill:var(--fg);font:700 18px system-ui,sans-serif}.board .caption{fill:var(--muted);font-size:15px;font-weight:550}.board .chiptext{fill:var(--ink);font-size:17px;font-weight:900}.board .dimtext{fill:#d3e2f2}.board .scene{fill:#102b45}.board .muted{fill:var(--muted)}.board .warn{fill:var(--b)}.board .silent{opacity:.35}.board .playbar{fill:#233c55}
+.lesson-foot{display:grid;gap:6px}.keyline{font-size:clamp(.9rem,2vw,1.1rem);font-weight:740;min-height:1.5em}.stats{font-size:.87rem;color:var(--muted)}.stats span{padding:3px 8px;border:1px solid var(--edge);border-radius:7px}.stats strong{color:var(--fg)}details{margin:10px 0 25px;padding:9px 0;color:var(--muted);font-size:.9rem}details summary{cursor:pointer;color:var(--fg)}details p{margin-top:.5em}.source a{display:inline-block;margin-right:.85em}
+#theatre.focused,#theatre:fullscreen{width:100%;height:100%;overflow:auto}.focused{position:fixed;inset:0;z-index:2}.focused .board svg,#theatre:fullscreen .board svg{max-height:72vh}
+@media(max-width:600px){:root{font-size:14px}.labs button{flex:1 1 44%}.board{padding:0 2px}.board text{font-size:21px}.board .caption{font-size:17px}.board .chiptext{font-size:20px}.board .mobile-hide{display:none}.lesson-head,.lesson-foot{padding-block:8px}.lesson-head button{min-height:34px}.lesson-actions{padding-top:2px}.intro{margin-top:3px}}
+</style>
+</head>
+<body>
+<header><a href="./index.html">DIGITAL LAB</a><span>情報基礎ポータル ｜ 通信編</span></header>
+<main>
+<section class="intro"><p class="eyebrow">NETWORK LAB</p><h1>通信の中をのぞいてみよう</h1><p class="lede">説明を読む前に、まず動かそう。</p></section>
+<nav class="labs" aria-label="実験を選ぶ">
+<button type="button" data-lab="packets"><b>01</b> パケット</button>
+<button type="button" data-lab="stream"><b>02</b> 動画配信</button>
+<button type="button" data-lab="address"><b>03</b> IPアドレス</button>
+<button type="button" data-lab="keys"><b>04</b> 公開鍵暗号</button>
+<a href="./routing.html" class="extended">05–06 迂回・トレースルート →</a>
+</nav>
+<section id="theatre" aria-labelledby="lesson-title">
+<div class="lesson-head"><div><h2 id="lesson-title"></h2><p class="hint" id="prompt"></p></div><button id="focus" type="button" aria-pressed="false">図を大きく</button></div>
+<div class="lesson-actions"><div id="transport" class="buttons"><button type="button" id="play" class="primary">▶ 再生</button><button type="button" id="step">一場面進む</button><button type="button" id="reset">↺ 最初に戻す</button><button type="button" id="slower" aria-pressed="false">ゆっくり</button></div><div id="experiment-controls" class="buttons" aria-label="実験条件"></div></div>
+<div class="board"><svg id="scene" viewBox="0 0 780 284" role="img" aria-label="通信の模式図"></svg></div>
+<div class="lesson-foot"><p id="story" class="keyline" role="status"></p><div id="stats" class="stats" aria-label="実験結果"></div></div>
+</section>
+<details><summary>しくみを確認する</summary><p id="note"></p><p class="source" id="sources"></p></details>
+<noscript>この教材を動かすにはJavaScriptが必要です。</noscript>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), svg=$('scene'), NS='http://www.w3.org/2000/svg';
+const colors={a:'#72f2ce',b:'#ffd486',blue:'#a2c5ff',dim:'#38516c'};
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const lerp=(a,b,t)=>a+(b-a)*clamp(t,0,1);
+const fmt=n=>String(Math.round(n*10)/10).replace(/\.0$/,'');
+const line=(d,cls='link')=>'<path class="'+cls+'" d="'+d+'"/>';
+const box=(x,y,w,h,cls='node',r=12)=>'<rect class="'+cls+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>';
+function tx(x,y,s,cls='',anchor='middle'){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+cls+'">'+s+'</text>';}
+function chip(x,y,s,color,w=42){return '<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-14" width="'+w+'" height="28" rx="7" fill="'+color+'"/>'+tx(0,6,s,color===colors.dim?'chiptext dimtext':'chiptext')+'</g>';}
+function status(s,stats=[]){
+ if($('story').textContent!==s)$('story').textContent=s;
+ const next=stats.map(([label,value])=>'<span>'+label+' <strong>'+value+'</strong></span>').join('');
+ if($('stats').innerHTML!==next)$('stats').innerHTML=next;
+}
+const lessons={
+ packets:['2台で、1本のLANケーブルを使う','「再生」を押して、中央の1本を通る順番を見よう。','この図は、2つの通信が1本の共有リンクを交互に使う模式図です。順序は一例で、必ず交互になるわけではありません。LANのケーブル上を流れる単位はフレームですが、ここでは中のデータのまとまりを「パケット」と呼んでいます。荷物の番号も模式化しています。TCPは順序などを管理し、受信側のアプリが受け取ったデータからファイルを復元します。','https://www.rfc-editor.org/rfc/rfc9293.html','TCPの仕様（RFC 9293）'],
+ stream:['全部届く前に、なぜ動画を見られる？','回線を「遅い」に変えて、動画の止まる瞬間を探そう。','YouTubeのようなオンデマンド配信の模式図です。動画を時間で区切った部分を順に取得し、先に届いた分をためながら再生します。ここでの「動画の区間」はネットワークのパケットより大きなまとまりで、一つの区間も多数のパケットに分かれて届きます。先読み量は説明用の設定です。実際には回線状況に合わせて画質を変えることもあります。','https://developer.apple.com/streaming/','HTTP Live Streaming（Apple）'],
+ address:['あて先のIPアドレスを変えてみよう','同じメッセージでも、あて先が違えば進む先が変わる。','IPアドレスはネットワーク上で送り先などを示す番号です。ルーターはあて先のIPアドレスと経路表を照らし合わせ、次にどちらへ渡すかを決めます。この図のアドレスは教材用です。「経路なし」の例では、通常の経路にも既定の経路にも当てはまらない設定としています。','https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4','IPv4ルーターの仕様（RFC 1812）'],
+ keys:['公開していい鍵と、手元に残す鍵','Bさんに届けたい。どちらの公開鍵で閉じればいい？','公開鍵で暗号化し、対応する秘密鍵で復号する場合の模式図です。「鍵付きの箱」はたとえで、実物の鍵や箱を使うわけではありません。公開鍵が本当に相手のものか確かめる仕組みは、この図では省略しています。','https://csrc.nist.gov/glossary/term/public_and_private_key','公開鍵と秘密鍵（NIST）']
+};
+let lab='packets', elapsed=0, running=false, half=false, last=0, token=0, slowLine=false, target='B', lock=null, opened=false, keyStory='';
+const po=[['A',1,0],['B',1,0.95],['A',2,1.90],['B',2,2.85],['A',3,3.80],['B',3,4.75]];
+const packLimit=6.5, videoLimit=23, ipLimit=2.2;
+function pkt(){
+ const ys={A:77,B:204}, cols={A:colors.a,B:colors.b};
+ let g=line('M126 77H171L242 140 M126 204H171L242 140')+line('M242 140H538','link shared')+line('M538 140L609 77H654 M538 140L609 204H654');
+ g+=tx(68,22,'分ける','caption')+tx(712,22,'組み立てる','caption')+tx(390,99,'共有するLANケーブル 1本')+tx(242,174,'スイッチ','caption mobile-hide')+tx(538,174,'スイッチ','caption mobile-hide');
+ g+=box(227,125,30,30)+box(523,125,30,30);
+ for(const who of ['A','B']){
+  const y=ys[who], col=cols[who], received=po.filter(p=>p[0]===who&&elapsed>=p[2]+1.61).length;
+  g+=box(9,y-36,117,72)+tx(67,y-8,'送信 '+who)+tx(67,y+16,who==='A'?'写真':'文書','caption');
+  g+=box(654,y-36,117,72,received===3?'node active':'node')+tx(712,y-9,'受信 '+who)+tx(712,y+15,received===3?'完成！':received+' / 3','caption');
+  for(let n=1;n<=3;n++){
+   const [, , depart]=po.find(p=>p[0]===who&&p[1]===n);
+   g+=chip(27+(n-1)*40,y+57,who+n,elapsed<=depart?col:colors.dim,34);
+   g+=chip(671+(n-1)*40,y+57,who+n,n<=received?col:colors.dim,34);
+  }
+ }
+ let trunk='—', arriving=0;
+ for(const [who,n,start] of po){
+  const dt=elapsed-start,y=ys[who], col=cols[who];if(dt<=0)continue;if(dt>=1.61){arriving++;continue;}
+  let x, dy;
+  if(dt<.45){const f=dt/.45;x=lerp(126,242,f);dy=x<=171?y:lerp(y,140,(x-171)/71);}
+  else if(dt<1.09){x=lerp(242,538,(dt-.45)/.64);dy=140;trunk=who+n;}
+  else{x=lerp(538,654,(dt-1.09)/.52);dy=x>=609?y:lerp(140,y,(x-538)/71);}
+  g+=chip(x,dy,who+n,col);
+ }
+ svg.innerHTML=g;
+ let msg='写真Aと文書Bを、それぞれ3つの小さな荷物に分けて送る。';
+ if(elapsed>=.42)msg='AとBの荷物は、それぞれの番で同じ1本を通る。';
+ if(arriving>0)msg='分かれ道の先では、同じファイルの荷物を集める。';
+ if(arriving===6)msg='全てそろった！ 受信側で元の写真・文書に組み立てた。';
+ status(msg,[['共有区間を通過中',trunk],['到着',arriving+' / 6']]);
+}
+function videoState(t,slow){
+ const gap=slow?2.9:1.10, arrivals=Array.from({length:6},(_,i)=>gap*(i+1));
+ let cursor=0, playable=0, mode='loading', stalls=0;
+ for(let ti=.025;ti<=t+.0001;ti+=.025){
+  const got=arrivals.filter(a=>a<=ti).length; playable=got*2;
+  if((mode==='loading'&&playable>=4)||(mode==='waiting'&&playable-cursor>=1.99))mode='playing';
+  if(mode==='playing'){
+   cursor=Math.min(playable,cursor+.025);
+   if(cursor>=11.999){mode='done';break;}
+   if(cursor>=playable-.000001){mode='waiting';stalls++;}
+  }
+ }
+ const got=arrivals.filter(a=>a<=t).length;
+ return {cursor,mode,stalls,got,buffer:Math.max(0,got*2-cursor),gap};
+}
+function stream(){
+ const v=videoState(elapsed,slowLine);
+ let g=box(18,58,175,125)+tx(105,91,'動画サーバー')+tx(105,123,'12秒の動画','caption')+tx(105,152,'2秒ずつ × 6','caption')+line('M193 122H502','link shared')+tx(340,91,'分けて送る','caption');
+ if(v.got<6&&elapsed>0)g+=chip(lerp(202,496,(elapsed-v.got*v.gap)/v.gap),122,'区間 '+(v.got+1),colors.a,78);
+ g+=box(502,24,261,177)+tx(632,50,'視聴画面')+box(519,60,227,89,'scene',8);
+ const progress=v.cursor/12, moon=542+progress*160, sun=120-Math.sin(progress*Math.PI)*44;
+ g+='<path d="M521 139l48-21 29 15 32-18 40 17 41-13 33 17v10H521z" fill="#4d8f90"/><circle cx="'+moon+'" cy="'+sun+'" r="10" fill="#ffd486"/>';
+ if(v.mode==='loading'||v.mode==='waiting')g+=box(550,90,166,33,'node',7)+tx(633,113,v.mode==='waiting'?'一時停止中':'先読み中','warn');
+ g+=box(522,166,219,8,'playbar',4)+'<rect x="522" y="166" rx="4" width="'+(219*v.got/6)+'" height="8" fill="#537597"/><rect x="522" y="166" rx="4" width="'+(219*progress)+'" height="8" fill="#72f2ce"/>';
+ g+=tx(633,192,'再生 '+fmt(v.cursor)+'秒 / 12秒','caption');
+ g+=tx(22,242,'視聴側に届いた区間','caption','start');
+ for(let n=0;n<6;n++)g+=chip(313+n*72,238,String(n+1),n<v.got?colors.a:colors.dim,52);
+ svg.innerHTML=g;
+ if(v.mode==='done'){elapsed=videoLimit;running=false;}
+ status({loading:'まず数秒ぶんをためてから、動画が動き出す。',playing:'先に届いた映像を再生しながら、残りを受け取っている。',waiting:'再生が追いついた！ 次の区間が届くまで動画は止まる。',done:'最後の区間まで再生できた。'}[v.mode],[['到着',v.got+' / 6 区間'],['再生位置',fmt(v.cursor)+' 秒'],['先読み残り',fmt(v.buffer)+' 秒'],['途中で停止',v.stalls+' 回']]);
+}
+const ip={A:'192.0.2.21',B:'198.51.100.22',X:'203.0.113.99'};
+function address(){
+ const y=target==='A'?64:186, active=elapsed>=1.65&&target!=='X';
+ let g=line('M158 125H384')+line('M384 125L580 64 M384 125L580 186');
+ if(elapsed>.82&&target!=='X')g+='<path d="M384 125L580 '+y+'" fill="none" stroke="#72f2ce" stroke-width="5"/>';
+ g+=box(13,90,145,70)+tx(85,121,'送信端末')+tx(85,144,'メッセージ','caption');
+ g+=box(310,90,148,70)+tx(384,121,'ルーター')+tx(384,144,'経路表を見る','caption');
+ for(const [k,py] of [['A',64],['B',186]])g+=box(580,py-32,186,64,active&&k===target?'node active':'node')+tx(673,py-4,'端末 '+k)+tx(673,py+19,ip[k],'caption');
+ g+=tx(390,245,'あて先：'+ip[target]);
+ if(elapsed>0&&elapsed<1.65&&(target!=='X'||elapsed<.83)){
+  const x=elapsed<.83?lerp(161,384,elapsed/.83):lerp(384,580,(elapsed-.83)/.82);
+  const dy=elapsed<.83?125:lerp(125,y,(elapsed-.83)/.82);
+  g+=chip(x,dy,'▶',colors.a,40);
+ }
+ svg.innerHTML=g;
+ status(elapsed===0?'送り先を選んで再生しよう。':elapsed<.82?'パケットがルーターへ向かっている。':target==='X'?'この経路表には行き先がないので、ここで破棄。':active?'端末 '+target+' に到着！':'ルーターがあて先を確認し、送り出す先を決める。',[['あて先IP',ip[target]]]);
+}
+function keys(){
+ let g=box(16,39,202,156)+tx(117,74,'送る人')+tx(117,110,'元の文','caption')+tx(117,151,'「またあした」')+
+ line('M218 118H558')+box(558,39,205,156,opened?'node active':'node')+tx(660,74,'受け取る人')+tx(660,109,'秘密鍵で開く','caption')+tx(660,151,opened?'「またあした」':'—');
+ if(lock)g+=box(251,72,278,93)+tx(390,107,opened?'復号できた！':'暗号化された箱')+tx(390,137,'使った公開鍵：'+lock,'caption');
+ else g+=tx(390,108,'公開鍵を選ぶ','caption');
+ svg.innerHTML=g;
+ status(keyStory||'Bさんだけが読めるようにしたい。まず公開鍵を選ぼう。',[['状態',opened?'復号済み':lock?'暗号化済み':'暗号化前']]);
+}
+function paint(){
+ const max=limit(); if(elapsed>=max)running=false;
+ if(lab==='packets')pkt();else if(lab==='stream')stream();else if(lab==='address')address();else keys();
+ $('play').textContent=running?'⏸ 一時停止':elapsed>=max?'▶ もう一度':'▶ 再生';
+ $('step').disabled=elapsed>=max;
+}
+function limit(){return lab==='packets'?packLimit:lab==='stream'?videoLimit:ipLimit;}
+function stop(){running=false;cancelAnimationFrame(token);}
+function tick(t){
+ if(!running)return;
+ elapsed=Math.min(limit(),elapsed+Math.min(.12,(t-last)/1000)*(half?.45:1));
+ last=t;paint();if(running)token=requestAnimationFrame(tick);
+}
+function zero(){stop();elapsed=0;paint();}
+function choice(id,label,active,click){
+ const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;
+ if(typeof active==='boolean')b.setAttribute('aria-pressed',active);
+ b.onclick=click;$('experiment-controls').append(b);
+}
+function extra(){
+ $('experiment-controls').replaceChildren();
+ if(lab==='stream'){
+  choice('fast-net','回線：速い',!slowLine,()=>{slowLine=false;syncExtras('fast-net');zero();});
+  choice('slow-net','回線：遅い',slowLine,()=>{slowLine=true;syncExtras('slow-net');zero();});
+ }
+ if(lab==='address')for(const dest of ['A','B','X'])choice('dest-'+dest,(dest==='X'?'経路なし':'端末 '+dest)+'　'+ip[dest],target===dest,()=>{target=dest;syncExtras('dest-'+dest);zero();});
+ if(lab==='keys'){
+  for(const label of ['A','B'])choice('lock-'+label,label+'の公開鍵で閉じる',lock===label,()=>{lock=label;opened=false;keyStory='箱を閉じた。AとB、どちらの秘密鍵なら読める？';syncExtras('lock-'+label);paint();});
+  for(const label of ['A','B']){
+   choice('open-'+label,label+'の秘密鍵で試す',null,()=>{
+    if(!opened){opened=label===lock;keyStory=opened?(label==='B'?'Bの秘密鍵で開いた！ 送りたい相手だけが読めた。':'Aの秘密鍵で開いた。Bさん宛てならBの公開鍵でやり直そう。'):'対応しない鍵では開かない。';}else keyStory='この箱はすでに開いています。もう一度閉じて試そう。';
+    paint();
+   });
+   $('open-'+label).disabled=!lock;
+  }
+  choice('reset-keys','↺ やり直す',null,()=>{lock=null;opened=false;keyStory='';syncExtras('lock-A');paint();});
+ }
+}
+function syncExtras(focus){extra();$(focus)?.focus({preventScroll:true});}
+function select(id){
+ if(!lessons[id])id='packets';
+ stop();lab=id;elapsed=0;lock=null;opened=false;keyStory='';
+ const [title,prompt,note,url,source]=lessons[id];
+ $('lesson-title').textContent=title;$('prompt').textContent=prompt;$('note').textContent=note;
+ $('sources').innerHTML='<a href="'+url+'">'+source+'</a>';
+ svg.setAttribute('aria-label',title+'の模式図');
+ $('transport').hidden=id==='keys';
+ document.querySelectorAll('[data-lab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lab===id));
+ extra();paint();
+}
+$('play').onclick=()=>{if(running){stop();paint();return;}if(elapsed>=limit())elapsed=0;running=true;last=performance.now();paint();token=requestAnimationFrame(tick);};
+$('step').onclick=()=>{
+ stop();
+ const times=lab==='packets'?[.1,.7,1.62,2.57,3.52,4.47,5.42,6.37,packLimit]:lab==='address'?[.4,1.1,1.8,ipLimit]:[];
+ elapsed=Math.min(limit(),times.find(t=>t>elapsed+.001)??elapsed+1);
+ paint();
+};
+$('reset').onclick=zero;
+$('slower').onclick=()=>{half=!half;$('slower').setAttribute('aria-pressed',half);};
+for(const b of document.querySelectorAll('[data-lab]'))b.onclick=()=>{const id=b.dataset.lab;if(id===lab)return;location.hash=id;select(id);};
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id!==lab&&lessons[id])select(id);});
+const theatre=$('theatre');
+function focused(is){$('focus').setAttribute('aria-pressed',is);$('focus').textContent=is?'図を閉じる':'図を大きく';}
+$('focus').onclick=async()=>{
+ if(document.fullscreenElement===theatre){await document.exitFullscreen();return;}
+ if(theatre.classList.contains('focused')){theatre.classList.remove('focused');focused(false);return;}
+ if(theatre.requestFullscreen){try{await theatre.requestFullscreen();return;}catch{}}
+ theatre.classList.add('focused');focused(true);
+};
+document.addEventListener('fullscreenchange',()=>focused(document.fullscreenElement===theatre));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&theatre.classList.contains('focused')){theatre.classList.remove('focused');focused(false);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stop();paint();}});
+select(location.hash.slice(1));
+</script>
+</body></html>

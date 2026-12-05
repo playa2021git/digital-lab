@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});
+ try{
+  const p=await b.newPage({viewport:{width:1366,height:768}});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const q=id=>p.locator('#'+id), t=async(id,re)=>assert.match(await q(id).textContent(),re);
+  const base=process.env.TEST_URL||'http://127.0.0.1:8765/';
+  await p.goto(base+'network.html');await p.locator('a[href="./routing.html"]').click();
+  await p.waitForURL('**/routing.html');
+  await q('advance').click();await q('cut-top').click();await t('simstory',/計算し直して/);
+  await q('advance').click();await q('advance').click();await t('simstory',/下の道へ/);
+  assert(!((await q('counts').textContent()).endsWith('失った 0')));
+  await q('cut-bottom').click();for(let i=0;i<3;i++)await q('advance').click();
+  await t('simstory',/届かない/);
+  await q('cut-top').click();for(let i=0;i<4;i++)await q('advance').click();await t('simstory',/上の道/);
+  await q('trace-tab').click();await t('origin',/日本.*K-root.*5001/);
+  assert.equal(await q('samples').getByRole('button').count(),4);
+  await q('samples').getByRole('button',{name:'ドイツ発'}).click();
+  for(let i=0;i<3;i++)await q('next-hop').click();await t('hopstory',/ホップ 3.*障害といえない/);
+  for(let i=0;i<3;i++)await q('next-hop').click();await t('hopstory',/宛先に応答/);
+  await q('paste-box').locator('summary').click();
+  await q('input').fill('Tracing route\n 1 <1 ms <1 ms 2 ms 192.168.10.1\n 2 * * * 要求がタイムアウトしました。\n 3: 2001:db8::1 21.2ms reached\n 4: no reply');
+  await q('import').click();
+  assert.equal(await p.locator('.hop').count(),4);
+  assert.equal(await p.locator('.hop.missing').count(),2);
+  assert.equal(await q('hoplist').getByText('IP非表示').count(),2);
+  assert(!(await q('hoplist').textContent()).includes('192.168.10.1'));
+  await q('next-hop').click();await t('hopstory',/ホップ 1.*応答あり/);
+  await q('paste-box').locator('summary').click();await q('mask').uncheck();
+  assert((await q('hoplist').textContent()).includes('2001:db8::1'));
+  assert((await q('hoplist').textContent()).includes('<1'));
+  await q('clear').click();assert.equal(await q('input').inputValue(),'');
+  await p.setViewportSize({width:390,height:844});
+  await q('samples').getByRole('button',{name:'オーストラリア発'}).click();
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await q('sim-tab').click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: routing links cut/recovered, 4 published origins, no-response hops, Windows and IPv6 tracepath imports, IP masking, mobile layout.');
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
