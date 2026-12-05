@@ -7,28 +7,104 @@
 *{box-sizing:border-box}body{margin:0;color:var(--fg);background:radial-gradient(ellipse at top,#1b3953 0%,var(--bg) 60%);min-height:100vh}header,main{max-width:1080px;margin:auto;padding-inline:clamp(12px,3vw,30px)}header{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;padding-block:11px}a{color:var(--accent);text-underline-offset:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.2}h2{font-size:clamp(1.38rem,3.5vw,2rem);line-height:1.25}button,input,select{font:inherit;color:inherit}button,select,input[type=text]{border:1px solid var(--edge);background:#1c3650;color:var(--fg);border-radius:10px;padding:.52em .75em;min-height:43px}button{cursor:pointer;font-weight:700}button:hover{border-color:var(--accent)}button[aria-pressed=true],.go{background:var(--accent);color:#081f25;border-color:var(--accent)}button:disabled{cursor:default;opacity:.45}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
 main{padding-bottom:28px}.eyebrow{font-weight:850;font-size:.77rem;letter-spacing:.15em;color:var(--accent)}.lead,.note,details,small{color:var(--muted)}.lead{margin-top:.35em}.chapter-tabs,.row,.move{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chapter-tabs{margin-block:12px}.chapter-tabs button{font-size:.9rem;padding:.38em .66em}.card{padding:clamp(12px,2.6vw,24px);background:var(--panel);border:1px solid var(--edge);border-radius:17px}.question{font-size:1.06rem;margin-block:4px 12px;color:var(--hot);font-weight:690}.panel{display:grid;gap:10px}.result{min-height:43px;border-left:4px solid var(--accent);padding:6px 10px;background:#0c1e30;font-size:clamp(.98rem,2.1vw,1.17rem);font-weight:735}.num{font-variant-numeric:tabular-nums}.mono{font-family:ui-monospace,Consolas,monospace}.bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-width:620px}.bits>div{text-align:center}.bits button{width:100%;padding:0;font:900 clamp(1.01rem,3vw,1.85rem)/1.1 ui-monospace,monospace;min-height:48px}.bits small{display:block}.row label{font-weight:650}.field{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap}.data{display:flex;gap:7px;flex-wrap:wrap}.data span{border:1px solid var(--edge);border-radius:8px;background:#081b2c;padding:.38em .53em}.compare{display:grid;grid-template-columns:1fr 1fr;gap:9px}.shot{min-width:0;background:#081a2a;border:1px solid var(--edge);border-radius:9px;overflow:hidden}.shot p{padding:4px 7px;color:var(--muted)}.shot canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated}canvas.wave{display:block;width:100%;height:auto;aspect-ratio:3.4;background:#081a2a;border:1px solid var(--edge);border-radius:9px}.graph-key{font-size:.85rem;color:var(--muted)}.graph-key b{color:var(--accent)}.move{justify-content:space-between;margin-top:10px}.move button{min-width:104px}.move span{text-align:center;font-weight:750;color:var(--muted)}details{margin-top:8px}summary{cursor:pointer;color:var(--fg)}details p{margin-top:5px}.capacity{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.capacity div{min-width:0;padding:8px;border-radius:8px;background:#0c1e30}.capacity strong{display:block;color:var(--hot);overflow-wrap:anywhere}.disk{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}.disk>div{background:#0c1e30;padding:10px;border-radius:9px;display:grid;justify-items:center;align-content:start;gap:5px}.disk svg{width:100%;max-width:190px;height:85px}.disk b{color:var(--hot)}.case{font-size:1.12rem;font-weight:760}.source-note{font-size:.89rem}.footer-nav{margin-top:16px}.footlinks{display:flex;gap:12px;flex-wrap:wrap}input[type=text]{width:min(100%,25ch)}label[for=text-sample]{display:block}.projected :is(header,.intro,.chapter-tabs,.footer-nav){display:none}.projected main{max-width:none;padding-top:12px}.projected .card{font-size:1.18rem}.projected .card h2{font-size:clamp(1.65rem,4vw,3rem)}.projected .compare{max-width:1150px}.projected .wave{max-height:35vh}
 @media(max-width:535px){:root{font-size:14px}.chapter-tabs{gap:5px}.chapter-tabs button{flex:1 0 auto}.capacity{grid-template-columns:1fr}.move button{min-width:0}.bits button{min-height:42px}canvas.wave{aspect-ratio:2.65}}
+
+.intro-count,.ascii-flow,.circuit-values,.chip-cards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.intro-count>div,.ascii-flow>div,.circuit-values>div,.chip-cards>div,.circuit>div{min-width:0;background:#0b1e30;border:1px solid var(--edge);border-radius:10px;padding:8px 11px;text-align:center}
+.intro-count span,.ascii-flow span,.circuit small,.chip-cards small{display:block;color:var(--muted);font-size:.9rem}
+.intro-count strong{display:block;font-size:clamp(2.15rem,7vw,4rem);line-height:1.12;letter-spacing:.025em}
+.count-binary em{font-style:normal;color:var(--accent)}
+.count-trail{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-family:ui-monospace,monospace;font-weight:750}
+.count-trail span{background:#0b1e30;border:1px solid var(--edge);padding:4px 8px;border-radius:7px}
+.count-trail span:last-child{border-color:var(--accent);color:var(--accent)}
+.count-trail span+span::before{content:'› ';color:var(--muted)}
+.ascii-flow{grid-template-columns:1fr 1fr 1.5fr}
+.ascii-flow strong,.circuit strong{display:block;line-height:1.22;font-size:clamp(1.25rem,4.2vw,2.5rem);overflow-wrap:anywhere}
+.ascii-flow strong{color:var(--accent)}.ascii-flow #ascii-letter.code-name{font-size:clamp(.92rem,3vw,1.3rem)}
+#bit-builder>.bits,#bit-builder>.row{margin-top:7px}#bit-builder .result{margin-top:7px}
+.circuit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#081b2c;border-radius:10px;padding:9px}
+.circuit>div{flex:1 1 116px}.circuit-values strong{display:block;color:var(--accent);font:850 1.6rem/1.2 ui-monospace,monospace}
+.switch-demo{width:min(100%,540px);height:auto;margin:auto;display:block;background:#081b2c;border-radius:10px}
+.switch-demo .wire{fill:none;stroke:#7894ad;stroke-width:5;stroke-linecap:round}.switch-demo .wclosed,.switch-demo .flow{opacity:0}.switch-demo.on .wclosed,.switch-demo.on .flow{opacity:1}.switch-demo.on .wopen{opacity:0}.switch-demo .flow{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:6 15;animation:transit .65s linear infinite}.switch-demo .contact{fill:#96aebf}.switch-demo .lamp{fill:#243a51;stroke:#7a93aa;stroke-width:3}.switch-demo.on .lamp{fill:var(--hot);stroke:var(--hot)}@keyframes transit{to{stroke-dashoffset:-21}}@media(prefers-reduced-motion:reduce){.switch-demo .flow{animation:none}}
+.chip-cards strong{display:block;color:var(--hot);font:900 clamp(1.45rem,5vw,3.2rem)/1.15 system-ui,sans-serif}.chip-cards strong span{display:inline;font-size:.48em;color:inherit}.chip-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-block:7px}.chip-grid span{background:#1a4649;color:#a0ffdb;text-align:center;border-radius:6px;padding:.3em .1em;font-weight:650;font-size:.82rem}#chip-compare>p{margin-top:7px}
+@media(max-width:480px){.circuit-add{gap:4px}.circuit-add button{padding-inline:.5em}.circuit-add>div{flex-basis:75px}.chip-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ascii-flow>div{padding-inline:4px}}
+
 </style>
 </head><body>
 <header><a href="./index.html">DIGITAL LAB</a><a href="./network.html">通信の実験へ</a><button type="button" id="project" aria-pressed="false">投影モード</button></header>
 <main>
-<div class="intro"><p class="eyebrow">GUIDED LESSON / データの表し方</p><h1>さわってわかる情報量</h1><p class="lead">0と1から、文字・写真・音へ。何を増やすと、データは大きくなる？</p></div>
+<div class="intro"><p class="eyebrow">GUIDED LESSON / データの表し方</p><h1>さわってわかる情報量</h1><p class="lead">0と1で数える。文字を表す。チップの中で計算し、覚える。そこから写真・音・容量へ。</p></div>
 <nav class="chapter-tabs" aria-label="授業の章">
-<button data-lesson="bits">01 0と1</button><button data-lesson="text">02 文字</button><button data-lesson="image">03 写真</button><button data-lesson="audio">04 音</button><button data-lesson="units">05 容量</button><button data-lesson="hdd">06 昔と今</button><button data-lesson="practice">07 使い方</button>
+<button data-lesson="bits">01 2進数</button><button data-lesson="text">02 ASCII・文字</button><button data-lesson="cpu">03 CPU</button><button data-lesson="image">04 写真</button><button data-lesson="audio">05 音</button><button data-lesson="units">06 容量</button><button data-lesson="hdd">07 昔と今</button><button data-lesson="practice">08 使い方</button>
 </nav>
 <article class="card" id="lesson-card">
 <section class="panel" id="bits">
-<h2>0と1だけで、10を作れる？</h2><p class="question">下のスイッチを押して、点いた数字を足そう。</p>
+<h2>0、1、その次は？ 2進数で数えよう</h2><p class="question">「＋1」を何回か押して、桁が増える瞬間を見つけよう。</p>
+<div class="intro-count">
+<div><span>いつもの10進数</span><strong class="mono" id="count-dec">0</strong></div>
+<div><span>0と1だけの2進数</span><strong class="mono count-binary" id="count-bin" role="status" aria-label="2進数">0</strong></div>
+</div>
+<div class="row count-controls"><button type="button" id="count-plus" class="go">＋1</button><button type="button" id="count-minus">−1</button><button type="button" id="count-zero">0に戻す</button><button type="button" id="count-auto">▶ 16まで自動で数える</button></div>
+<div class="count-trail" id="count-trail" aria-label="ここまでの2進数"></div>
+<p class="result" id="count-rule"></p>
+<details id="bit-builder"><summary>練習：8個のビットで、10進数の「10」を自分で作る</summary>
+<p>右から1、2、4、8…。点いた桁の値を足すと、いつもの数字になります。</p>
 <div id="bit-switches" class="bits" aria-label="8個のビット"></div>
 <div class="row"><button id="bit-clear">ぜんぶ消す</button><button id="show10">10の作り方</button></div>
 <p class="result" id="bit-total" role="status"></p>
-<details><summary>1ビット、1バイトとは？</summary><p>1ビットは0か1。8ビットをひとまとめにすると1バイト（1 B）です。8個のスイッチの点灯パターンは 2 × 2 × … × 2 で256通り。数字以外の情報にも、この組み合わせを使えます。</p></details>
+<p>1ビットは0か1。8ビットで1バイト（1 B）。8個のスイッチなら、全部で256通りの並べ方ができます。</p></details>
 </section>
 <section class="panel" id="text" hidden>
-<h2>「A」と「あ」、同じ1文字でも同じ大きさ？</h2><p class="question">二つのボタンを押して、8桁のまとまりを数えよう。</p>
+<h2>数字の「65」が、文字の「A」になる？</h2><p class="question">文字を選ぶか、右側の7個のビットを押してみよう。</p>
+<div class="row" id="ascii-picks" aria-label="ASCIIの文字を選ぶ"></div>
+<div class="ascii-flow" aria-live="polite"><div><span>文字</span><strong id="ascii-letter">A</strong></div><div><span>10進数の番号</span><strong id="ascii-dec">65</strong></div><div><span>1バイトで表示</span><strong class="mono" id="ascii-bin">01000001</strong></div></div>
+<div class="bits" id="ascii-bits" aria-label="ASCIIコードを編集"></div>
+<p class="result" id="ascii-story">ASCIIは「文字と番号の対応表」。65を文字として読む約束なら、Aになります。</p>
+<details><summary>発展：ASCIIにない「あ」はどうする？</summary>
+<p>ASCIIは7ビットで、英字・数字・記号・制御コードの128通り。ここでは先頭に0を付けて8ビットで表示しています。日本語はASCIIだけでは表せません。UTF-8では A は1 B、あ は3 Bです。</p>
 <div class="row"><button data-word="A">A</button><button data-word="あ">あ</button><button data-word="🐱">🐱</button></div>
-<div><label for="text-sample">自分でも入れてみる</label><input type="text" id="text-sample" maxlength="32" value="A" autocomplete="off" spellcheck="false"></div>
+<div><label for="text-sample">UTF-8で自分でも入れてみる</label><input type="text" id="text-sample" maxlength="32" value="A" autocomplete="off" spellcheck="false"></div>
 <div id="text-bytes" class="data mono" aria-label="UTF-8で表したビット列"></div><p class="result" id="text-total" role="status"></p>
-<details><summary>文字コードは、文字と数の取り決め</summary><p>今の実験では、Webで広く使われるUTF-8で変換しています。Aは1 B、あは3 B。文字が同じでも、使う文字コードが違えば、保存に必要なバイト数は変わることがあります。</p><p><a href="https://www.unicode.org/faq/utf_bom.html">文字の符号化の資料（Unicode）</a></p></details>
+<p><a href="https://www.rfc-editor.org/rfc/rfc20.html">ASCIIの対応表（RFC 20）</a> ／ <a href="https://www.unicode.org/faq/utf_bom.html">UTF-8の資料（Unicode）</a></p>
+</details>
+</section>
+<section class="panel" id="cpu" hidden>
+<h2>0と1を扱うスイッチ、チップには何個ある？</h2><p class="question">スイッチ1個から、計算・記憶・実物の桁違いの数へ。</p>
+<div class="row" aria-label="CPUのしくみを選ぶ">
+<button type="button" data-cpu="switch" aria-pressed="true">① スイッチ</button>
+<button type="button" data-cpu="add" aria-pressed="false">② 計算する</button>
+<button type="button" data-cpu="hold" aria-pressed="false">③ 覚える</button>
+<button type="button" data-cpu="scale" aria-pressed="false">④ 何個ある？</button>
+</div>
+<div class="panel" id="cpu-switch">
+<div class="circuit"><button type="button" id="transistor-toggle" aria-pressed="false">ゲート信号 0</button><span aria-hidden="true">→</span><div><small>トランジスタ</small><strong id="transistor-state">OFF</strong></div></div>
+<svg id="switch-figure" class="switch-demo" viewBox="0 0 430 92" role="img" aria-label="スイッチが切れていて、ランプが消えている">
+<path class="wire" d="M27 56 H165 M227 56 H380"/><path class="wire wopen" d="M165 56 L225 23"/><path class="wire wclosed" d="M165 56 H227"/><path class="flow" d="M28 56 H378"/><circle class="contact" cx="165" cy="56" r="6"/><circle class="contact" cx="227" cy="56" r="6"/><circle class="lamp" cx="389" cy="56" r="15"/></svg>
+<p class="result" id="transistor-result" role="status">信号が0 → 電流が流れない。</p>
+<p class="note">トランジスタは、電気の信号で電流を通したり止めたりできる部品です。回路では、たとえば低い電圧を0、高い電圧を1として扱います。図は動作の一例です。</p>
+</div>
+<div class="panel" id="cpu-add" hidden>
+<div class="circuit circuit-add"><button type="button" id="add-a" aria-pressed="true">A：1</button><span aria-hidden="true">＋</span><button type="button" id="add-b" aria-pressed="true">B：1</button><span aria-hidden="true">＝</span><div><small>2進数の答え</small><strong class="mono" id="add-binary">10</strong></div></div>
+<div class="circuit-values"><div>左：くり上がり（AND）<strong id="add-carry">1</strong></div><div>右：その桁（XOR）<strong id="add-sum">0</strong></div></div>
+<p class="result" id="add-story" role="status"></p>
+<p class="note">どちらの回路も複数のトランジスタで作れます。このような回路をつないで、何桁もの計算をします。</p>
+</div>
+<div class="panel" id="cpu-hold" hidden>
+<div class="circuit"><button type="button" id="memory-input" aria-pressed="false">入力：0</button><button type="button" id="memory-write" class="go">この値を覚える →</button><div><small>覚えた1ビット</small><strong id="memory-held">—</strong></div></div>
+<div class="row"><button type="button" id="memory-power" aria-pressed="true">電源を切る</button></div>
+<p class="result" id="memory-story" role="status">入力を1にして覚えさせ、入力を0に戻してみよう。</p>
+<p class="note">計算回路は入力が変わると答えも変わりますが、CPUのレジスタは回路で値を一時的に保持します。電源を切っても残るSSDの保存とは別です。</p>
+</div>
+<div class="panel" id="cpu-scale" hidden>
+<p class="note">予想：1971年のCPUには約2,300個。2020年のチップでは？</p>
+<div class="row"><button type="button" id="reveal-chip" class="go" aria-expanded="false" aria-controls="chip-compare">2020年のチップを見る</button></div>
+<div id="chip-compare" hidden>
+<div class="chip-cards"><div><small>1971年　Intel 4004（CPU）</small><strong>2,300<span> 個</span></strong></div><div><small>2020年　Apple M1（チップ全体）</small><strong>160<span> 億個</span></strong></div></div>
+<div class="chip-grid" aria-label="10億のまとまりが16個"><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span><span>10億</span></div>
+<p class="result">1秒に1個ずつ数えても、160億個には約507年。</p>
+<p class="note">M1の数はCPU部分だけではなく、GPUなども入ったチップ全体の数。1個のトランジスタがそのまま1ビットを記録する、という意味ではありません。</p>
+<p class="source-note"><a href="https://www.intel.com/pressroom/archive/releases/2001/20011115corp_a.htm">Intel公式資料</a> ／ <a href="https://www.apple.com/jp/newsroom/2020/11/apple-unleashes-m1/">Apple公式資料</a></p>
+</div>
+</div>
 </section>
 <section class="panel" id="image" hidden>
 <h2>同じ猫でも、データを小さくできる？</h2><p class="question">まず「ます目」、次に「色」を変える。どこが違って見える？</p>
@@ -84,6 +160,7 @@ let chapter=0, projected=false;
 function selectChapter(i,changeUrl=true){
  if(i<0||i>=ids.length)return;
  if(chapter!==i)stopAudio();
+ if(i!==0)stopCount();
  chapter=i;
  tabs.forEach((tab,k)=>{tab.setAttribute('aria-pressed',String(k===i));$(ids[k]).hidden=k!==i;});
  $('prev').disabled=i===0;$('next').hidden=i===ids.length-1;
@@ -113,6 +190,107 @@ document.addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(chapter+(e.key==='ArrowRight'?1:-1));}
 });
 window.addEventListener('hashchange',()=>{const i=ids.indexOf(location.hash.slice(1));if(i>=0)selectChapter(i,false);});
+
+
+let count=0,countTimer=0;
+function stopCount(){
+ if(countTimer)clearInterval(countTimer);
+ countTimer=0;$('count-auto').textContent='▶ 16まで自動で数える';
+}
+function drawCount(n,prev=n){
+ count=n;
+ $('count-dec').textContent=String(n);
+ const before=prev.toString(2),after=n.toString(2),aligned=before.padStart(after.length,' ');
+ const main=$('count-bin');main.replaceChildren();
+ for(let i=0;i<after.length;i++){
+  const ch=after[i],changed=ch!==aligned.slice(-after.length)[i];
+  if(changed){const e=document.createElement('em');e.textContent=ch;main.append(e);}
+  else main.append(ch);
+ }
+ const trail=$('count-trail');trail.replaceChildren();
+ for(let i=Math.max(0,n-7);i<=n;i++){const s=document.createElement('span');s.textContent=i.toString(2);trail.append(s);}
+ let rule='2進数で使える数字は、0と1だけ。';
+ if(n>prev){
+  if((n&(n-1))===0&&n>1)rule=before+' の次は '+after+'。桁が増えた！ 10進数の「9 → 10」と同じように、次の桁へくり上がります。';
+  else if(before.endsWith('1'))rule='右端の1に1を足すと0に戻り、その左の桁へ1を渡します。';
+  else rule='右端の0に1を足すと1。そのまま桁は増えません。';
+ }else if(n>0)rule='2進数の '+after+' は、10進数の '+n+'。';
+ $('count-rule').textContent=rule;
+ $('count-minus').disabled=n===0;$('count-plus').disabled=n===255;
+}
+$('count-plus').onclick=()=>{stopCount();if(count<255)drawCount(count+1,count);};
+$('count-minus').onclick=()=>{stopCount();if(count>0)drawCount(count-1,count);};
+$('count-zero').onclick=()=>{stopCount();drawCount(0);};
+$('count-auto').onclick=()=>{
+ if(countTimer){stopCount();return;}
+ if(count>=16)drawCount(0);
+ $('count-auto').textContent='■ 止める';
+ countTimer=setInterval(()=>{drawCount(count+1,count);if(count>=16)stopCount();},570);
+};
+drawCount(0);
+
+let ascii=65;const asciiButtons=[];
+for(const c of ['0','1','A','B','a','!']){
+ const b=document.createElement('button');b.type='button';b.textContent=c;
+ b.setAttribute('aria-label','ASCIIの文字 '+c);b.onclick=()=>{ascii=c.charCodeAt(0);drawAscii();};$('ascii-picks').append(b);
+}
+for(const v of [128,64,32,16,8,4,2,1]){
+ const g=document.createElement('div'),b=document.createElement('button'),label=document.createElement('small');
+ b.type='button';
+ if(v===128)b.disabled=true;
+ else b.onclick=()=>{ascii^=v;drawAscii();};
+ label.textContent=v===128?'固定':String(v);g.append(b,label);$('ascii-bits').append(g);asciiButtons.push([v,b]);
+}
+function drawAscii(){
+ const display=ascii===32?'空白':ascii===127?'DEL（制御）':ascii<32?'制御コード':String.fromCharCode(ascii);
+ const letter=$('ascii-letter');letter.textContent=display;letter.classList.toggle('code-name',display.length>2);
+ $('ascii-dec').textContent=String(ascii);$('ascii-bin').textContent=ascii.toString(2).padStart(8,'0');
+ for(const [v,b] of asciiButtons){
+  const on=Boolean(ascii&v);b.textContent=on?'1':'0';b.setAttribute('aria-pressed',String(on));
+  b.setAttribute('aria-label',v===128?'先頭は固定の0':'ASCIIの重み '+v+'、現在 '+(on?'1':'0'));
+ }
+ $('ascii-story').textContent=ascii===49?'数字そのものの「1」は、2進数でも 1。文字の「1」のASCII番号は49。同じ見た目でも、数と文字ではビットの意味が違います。':
+  ascii<32||ascii===127?'ASCIIには画面に出す文字のほかに、改行などの動作を伝える番号もあります。':
+  'ASCIIは「文字と番号の対応表」。'+ascii+' を文字として読む約束なら、'+(ascii===32?'空白':'「'+display+'」')+'になります。';
+}
+drawAscii();
+
+for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{
+ for(const x of document.querySelectorAll('[data-cpu]')){const active=x===b;x.setAttribute('aria-pressed',String(active));$('cpu-'+x.dataset.cpu).hidden=!active;}
+};
+let gate=false;
+$('transistor-toggle').onclick=()=>{
+ gate=!gate;$('transistor-toggle').setAttribute('aria-pressed',String(gate));
+ $('transistor-toggle').textContent='ゲート信号 '+Number(gate);$('transistor-state').textContent=gate?'ON':'OFF';
+ $('switch-figure').classList.toggle('on',gate);
+ $('switch-figure').setAttribute('aria-label',gate?'スイッチがつながり、ランプが光る':'スイッチが切れていて、ランプが消えている');
+ $('transistor-result').textContent=gate?'信号が1 → 電流が流れる。':'信号が0 → 電流が流れない。';
+};
+let aBit=1,bBit=1;
+function drawAdder(){
+ $('add-a').textContent='A：'+aBit;$('add-a').setAttribute('aria-pressed',String(Boolean(aBit)));
+ $('add-b').textContent='B：'+bBit;$('add-b').setAttribute('aria-pressed',String(Boolean(bBit)));
+ const carry=aBit&bBit,low=aBit^bBit;$('add-carry').textContent=String(carry);$('add-sum').textContent=String(low);
+ $('add-binary').textContent=String(carry)+low;
+ $('add-story').textContent=carry?'1 ＋ 1 ＝ 10（2進数）。左に1がくり上がり、右は0になります。':'この組み合わせではくり上がらない。左は0、右は '+low+'。';
+}
+$('add-a').onclick=()=>{aBit^=1;drawAdder();};$('add-b').onclick=()=>{bBit^=1;drawAdder();};drawAdder();
+
+let powered=true,incoming=0,memory=null;
+function drawMemory(message){
+ $('memory-input').textContent='入力：'+incoming;$('memory-input').setAttribute('aria-pressed',String(Boolean(incoming)));
+ $('memory-held').textContent=memory===null?'—':String(memory);
+ $('memory-write').disabled=$('memory-input').disabled=!powered;
+ $('memory-power').textContent=powered?'電源を切る':'電源を入れる';$('memory-power').setAttribute('aria-pressed',String(powered));
+ $('memory-story').textContent=message;
+}
+$('memory-input').onclick=()=>{incoming^=1;drawMemory(memory===null?'入力を変えた。まだ覚えていません。':'入力を変えても、「覚える」を押すまでは '+memory+' が残ります。');};
+$('memory-write').onclick=()=>{if(powered){memory=incoming;drawMemory(memory+' を覚えた。次に入力だけを変えてみよう。');}};
+$('memory-power').onclick=()=>{powered=!powered;memory=null;drawMemory(powered?'電源を入れても、前の値は戻りません。':'電源が切れると、保持していた値は消えます。');};
+$('reveal-chip').onclick=()=>{
+ const shown=$('chip-compare').hidden;$('chip-compare').hidden=!shown;
+ $('reveal-chip').setAttribute('aria-expanded',String(shown));$('reveal-chip').textContent=shown?'数字を隠す':'2020年のチップを見る';
+};
 
 let byte=0;
 const controls=[];
