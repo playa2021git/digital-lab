@@ -81,6 +81,66 @@ $('replay').addEventListener('click',()=>{
 });
 draw();
 
+// Some HEIF writers include a nonzero TIFF offset in their Exif item.
+// Read the HEIF item table locally, then pass only the TIFF payload to exifr.
+async function heifGps(blob){
+ if(blob.size>96*1024*1024)return;
+ const signature=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+ if(signature.length<12||String.fromCharCode(...signature.slice(4,8))!=='ftyp')return;
+ const bytes=new Uint8Array(await blob.arrayBuffer()), d=new DataView(bytes.buffer);
+ const name=p=>String.fromCharCode(...bytes.subarray(p,p+4));
+ function number(p,n,end){
+  if(n>8||p<0||p+n>end)throw Error('HEIF bounds');
+  let val=0;for(let i=0;i<n;i++)val=val*256+bytes[p+i];
+  if(!Number.isSafeInteger(val))throw Error('HEIF size');
+  return val;
+ }
+ function* boxes(start,end){
+  for(let p=start;p+8<=end;){
+   let length=d.getUint32(p),header=8;
+   if(length===1){header=16;length=number(p+8,8,end);}
+   if(length===0)length=end-p;
+   if(length<header||p+length>end)break;
+   yield {type:name(p+4),start:p+header,end:p+length};p+=length;
+  }
+ }
+ const meta=[...boxes(0,bytes.length)].find(b=>b.type==='meta');
+ if(!meta)return;
+ const inner=[...boxes(meta.start+4,meta.end)];
+ const info=inner.find(b=>b.type==='iinf'),loc=inner.find(b=>b.type==='iloc'),idat=inner.find(b=>b.type==='idat');
+ if(!info||!loc)return;
+ const items=new Set();
+ for(const entry of boxes(info.start+(bytes[info.start]===0?6:8),info.end)){
+  const ver=bytes[entry.start],idLen=ver===2?2:ver===3?4:0;
+  if(entry.type==='infe'&&idLen&&entry.start+10+idLen<=entry.end&&name(entry.start+6+idLen)==='Exif')items.add(number(entry.start+4,idLen,entry.end));
+ }
+ if(!items.size)return;
+ let p=loc.start;const version=bytes[p];if(version>2)return;
+ p+=4;const sizes=number(p++,1,loc.end),more=number(p++,1,loc.end),offLen=sizes>>4,lenLen=sizes&15,baseLen=more>>4,indexLen=version?more&15:0;
+ const read=n=>{const x=number(p,n,loc.end);p+=n;return x;};
+ const count=read(version<2?2:4);
+ for(let i=0;i<count;i++){
+  const id=read(version<2?2:4),method=version?read(2)&15:0,dataRef=read(2),base=read(baseLen),extents=read(2);
+  const supported=items.has(id)&&dataRef===0&&(method===0||(method===1&&idat));
+  const parts=[];let total=0;
+  for(let j=0;j<extents;j++){
+   read(indexLen);const offset=read(offLen),length=read(lenLen);
+   if(!supported||length===0)continue;
+   const begin=base+offset+(method===1?idat.start:0),end=begin+length,cap=method===1?idat.end:bytes.length;
+   if(Number.isSafeInteger(end)&&begin>=0&&end<=cap&&total+length<=4*1024*1024){parts.push(bytes.subarray(begin,end));total+=length;}
+  }
+  if(total<12)continue;
+  const payload=new Uint8Array(total);let pos=0;
+  for(const part of parts){payload.set(part,pos);pos+=part.length;}
+  const at=4+new DataView(payload.buffer).getUint32(0);
+  for(const start of [at,at+6,4,10]){
+   const t=String.fromCharCode(...payload.subarray(start,start+4));
+   if(t!=='II*\u0000'&&t!=='MM\u0000*')continue;
+   const tags=await exifr.gps(payload.slice(start));if(tags)return tags;
+  }
+ }
+}
+
 let currentUrl='',request=0,samplePromise;
 function resetPicture(){
  if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl='';}
@@ -105,7 +165,12 @@ async function showPicture(source,name,alt){
   if(!blob.size)throw Error('empty');
   currentUrl=URL.createObjectURL(blob);$('preview').alt=alt;$('preview').src=currentUrl;$('preview').hidden=false;
   if(!window.exifr){$('gps-status').textContent='読み取り機能を読み込めませんでした。ページを開き直してください。';return;}
-  const tags=await exifr.gps(blob);if(id!==request)return;
+  let tags;
+  try{tags=await exifr.gps(blob);}catch(error){
+   if(!/\.(heic|heif)$/i.test(name)&&!/^image\/hei[cf]/i.test(blob.type))throw error;
+  }
+  if(!Number.isFinite(tags?.latitude)||!Number.isFinite(tags?.longitude))tags=(await heifGps(blob))||tags;
+  if(id!==request)return;
   if(!tags||!Number.isFinite(tags.latitude)||!Number.isFinite(tags.longitude)||Math.abs(tags.latitude)>90||Math.abs(tags.longitude)>180){
    $('gps-status').textContent='読み取れるExif GPS座標はありません。';
    $('gps-detail').textContent='座標が記録されていない、共有時に消えた、または対応外の保存方法の可能性があります。';
