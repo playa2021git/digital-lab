@@ -52,44 +52,59 @@ function status(s,stats=[]){
  if($('stats').innerHTML!==next)$('stats').innerHTML=next;
 }
 const lessons={
- packets:['2台で、1本のLANケーブルを使う','「再生」を押して、中央の1本を通る順番を見よう。','この図は、2つの通信が1本の共有リンクを交互に使う模式図です。順序は一例で、必ず交互になるわけではありません。LANのケーブル上を流れる単位はフレームですが、ここでは中のデータのまとまりを「パケット」と呼んでいます。荷物の番号も模式化しています。TCPは順序などを管理し、受信側のアプリが受け取ったデータからファイルを復元します。','https://www.rfc-editor.org/rfc/rfc9293.html','TCPの仕様（RFC 9293）'],
+ packets:['Bさん・Cさんは、いつ送れる？','同じ1本の回線。送信開始を待つ時間は、分割するとどう変わる？','3人が同時に送りたい場面です。Aは6、BとCは1ずつ。分割しない仮想ルールでは、1人分を送り切るまで交代できません。分割する場合は、パケット1個を送り切るごとに、待っている人に順に交代します。これは順番の一例です。どちらも一度に流せるデータ量は同じで、全体は8秒。分割すると回線が速くなるのではなく、短い通信が先に終われます。秒数は教材用で、伝送遅延やヘッダーなどは省略しています。実際のLANケーブル上の伝送単位はフレームです。','https://www.rfc-editor.org/rfc/rfc9293.html','TCPの仕様（RFC 9293）'],
  stream:['全部届く前に、なぜ動画を見られる？','回線を「遅い」に変えて、動画の止まる瞬間を探そう。','YouTubeのようなオンデマンド配信の模式図です。動画を時間で区切った部分を順に取得し、先に届いた分をためながら再生します。ここでの「動画の区間」はネットワークのパケットより大きなまとまりで、一つの区間も多数のパケットに分かれて届きます。先読み量は説明用の設定です。実際には回線状況に合わせて画質を変えることもあります。','https://developer.apple.com/streaming/','HTTP Live Streaming（Apple）'],
  address:['あて先のIPアドレスを変えてみよう','同じメッセージでも、あて先が違えば進む先が変わる。','IPアドレスはネットワーク上で送り先などを示す番号です。ルーターはあて先のIPアドレスと経路表を照らし合わせ、次にどちらへ渡すかを決めます。この図のアドレスは教材用です。「経路なし」の例では、通常の経路にも既定の経路にも当てはまらない設定としています。','https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4','IPv4ルーターの仕様（RFC 1812）'],
  keys:['公開していい鍵と、手元に残す鍵','Bさんに届けたい。どちらの公開鍵で閉じればいい？','公開鍵で暗号化し、対応する秘密鍵で復号する場合の模式図です。「鍵付きの箱」はたとえで、実物の鍵や箱を使うわけではありません。公開鍵が本当に相手のものか確かめる仕組みは、この図では省略しています。','https://csrc.nist.gov/glossary/term/public_and_private_key','公開鍵と秘密鍵（NIST）']
 };
 let lab='packets', elapsed=0, running=false, half=false, last=0, token=0, slowLine=false, target='B', lock=null, opened=false, keyStory='';
-const po=[['A',1,0],['B',1,0.95],['A',2,1.90],['B',2,2.85],['A',3,3.80],['B',3,4.75]];
-const packLimit=6.5, videoLimit=23, ipLimit=2.2;
+const senders=['A','B','C'], sizes={A:6,B:1,C:1}, cols={A:colors.a,B:colors.b,C:colors.blue};
+const wholeOrder=[['A',6],['B',1],['C',1]];
+const splitOrder=[['A',1],['B',1],['C',1],...Array.from({length:5},()=>['A',1])];
+const plan=order=>{let t=0;return order.map(([who,len])=>{const start=t;t+=len;return {who,len,start,end:t};});};
+const plans={whole:plan(wholeOrder),split:plan(splitOrder)};
+let packetMode='whole';
+const packLimit=8, videoLimit=23, ipLimit=2.2;
 function pkt(){
- const ys={A:77,B:204}, cols={A:colors.a,B:colors.b};
- let g=line('M126 77H171L242 140 M126 204H171L242 140')+line('M242 140H538','link shared')+line('M538 140L609 77H654 M538 140L609 204H654');
- g+=tx(68,22,'分ける','caption')+tx(712,22,'組み立てる','caption')+tx(390,99,'共有するLANケーブル 1本')+tx(242,174,'スイッチ','caption mobile-hide')+tx(538,174,'スイッチ','caption mobile-hide');
- g+=box(227,125,30,30)+box(523,125,30,30);
- for(const who of ['A','B']){
-  const y=ys[who], col=cols[who], received=po.filter(p=>p[0]===who&&elapsed>=p[2]+1.61).length;
-  g+=box(9,y-36,117,72)+tx(67,y-8,'送信 '+who)+tx(67,y+16,who==='A'?'写真':'文書','caption');
-  g+=box(654,y-36,117,72,received===3?'node active':'node')+tx(712,y-9,'受信 '+who)+tx(712,y+15,received===3?'完成！':received+' / 3','caption');
-  for(let n=1;n<=3;n++){
-   const [, , depart]=po.find(p=>p[0]===who&&p[1]===n);
-   g+=chip(27+(n-1)*40,y+57,who+n,elapsed<=depart?col:colors.dim,34);
-   g+=chip(671+(n-1)*40,y+57,who+n,n<=received?col:colors.dim,34);
-  }
+ const order=plans[packetMode], split=packetMode==='split';
+ const active=elapsed>0&&order.find(p=>elapsed>=p.start&&elapsed<p.end);
+ const ys={A:45,B:112,C:179};
+ let g=line('M150 45H178L232 112 M150 112H232 M150 179H178L232 112')+
+ line('M232 112H548','link shared')+line('M548 112L602 45H630 M548 112H630 M548 112L602 179H630');
+ g+=tx(390,75,'共有回線 1本')+box(219,99,26,26)+box(535,99,26,26);
+ const waits={};
+ for(const who of senders){
+  const y=ys[who], total=sizes[who], first=order.find(p=>p.who===who);
+  const got=order.filter(p=>p.who===who&&elapsed>=p.end).reduce((n,p)=>n+p.len,0);
+  const done=got===total, waiting=!done&&active?.who!==who;
+  waits[who]=elapsed>=first.start&&elapsed>0?fmt(first.start)+'秒':fmt(Math.min(elapsed,first.start))+'秒（待機中）';
+  g+=box(10,y-26,140,52,active?.who===who?'node active':'node')+
+   tx(80,y-3,who+'さん'+(who==='A'?'・大':'・小'))+
+   tx(80,y+18,done?'送信済み':waiting?(who==='A'&&got?'再び順番待ち':'順番待ち'):'送信中','caption');
+  g+=box(630,y-26,140,52,done?'node active':'node')+
+   tx(700,y-3,who+'の受信先')+tx(700,y+18,done?'完成！':got+' / '+total+' 到着','caption');
  }
- let trunk='—', arriving=0;
- for(const [who,n,start] of po){
-  const dt=elapsed-start,y=ys[who], col=cols[who];if(dt<=0)continue;if(dt>=1.61){arriving++;continue;}
-  let x, dy;
-  if(dt<.45){const f=dt/.45;x=lerp(126,242,f);dy=x<=171?y:lerp(y,140,(x-171)/71);}
-  else if(dt<1.09){x=lerp(242,538,(dt-.45)/.64);dy=140;trunk=who+n;}
-  else{x=lerp(538,654,(dt-1.09)/.52);dy=x>=609?y:lerp(140,y,(x-538)/71);}
-  g+=chip(x,dy,who+n,col);
+ if(active){
+  const f=(elapsed-active.start)/active.len;
+  g+=chip(lerp(270,510,f),112,active.who+(split?'のパケット':'のデータ'),cols[active.who],split?142:126);
+ }else g+=tx(390,119,elapsed>=packLimit?'全員の送信完了':'まだ送っていない','caption');
+ g+=tx(63,238,'通った順','caption');
+ for(const p of order){
+  const x=140+p.start*72,w=p.len*72-3,progress=clamp((elapsed-p.start)/p.len,0,1);
+  g+=box(x,218,w,30,'playbar',5);
+  if(progress>0)g+='<rect x="'+x+'" y="218" width="'+(w*progress)+'" height="30" rx="5" fill="'+cols[p.who]+'"/>';
+  g+=tx(x+w/2,239,p.who,progress>.62?'chiptext':'caption');
  }
+ for(const [t,x] of [[0,140],[2,284],[4,428],[6,572],[8,716]])g+=tx(x,274,t+'秒','caption');
+ let msg=split?'小分けにして、空いた番を次の人に渡す。':'先にAさんが送る。Bさん・Cさんは何秒待つ？';
+ if(active?.who==='A'&&!split)msg='Aさんが送り切るまで、Bさん・Cさんは送れない。';
+ if(split&&active?.who==='A'&&elapsed>=3)msg='Bさん・Cさんの送信が終わり、Aさんが残りを送っている。';
+ if(active?.who==='B'||active?.who==='C')msg=active.who+'さんの番。'+(split?'Aさんが送り終わる前に送れた！':'Aさんの送信が終わって、ようやく送れる。');
+ if(elapsed>=packLimit)msg=split?'Bさん・Cさんは先に送れた。全員が送り終わるのは同じ8秒。':'Bさんは6秒、Cさんは7秒待った。「分ける」に変えて比べよう。';
  svg.innerHTML=g;
- let msg='写真Aと文書Bを、それぞれ3つの小さな荷物に分けて送る。';
- if(elapsed>=.42)msg='AとBの荷物は、それぞれの番で同じ1本を通る。';
- if(arriving>0)msg='分かれ道の先では、同じファイルの荷物を集める。';
- if(arriving===6)msg='全てそろった！ 受信側で元の写真・文書に組み立てた。';
- status(msg,[['共有区間を通過中',trunk],['到着',arriving+' / 6']]);
+ const stats=[['Bさんの待ち時間',waits.B],['Cさんの待ち時間',waits.C],['経過',fmt(elapsed)+' / 8秒']];
+ if(elapsed>=packLimit&&split)stats.push(['分けない場合','B 6秒・C 7秒']);
+ status(msg,stats);
 }
 function videoState(t,slow){
  const gap=slow?2.9:1.10, arrivals=Array.from({length:6},(_,i)=>gap*(i+1));
@@ -168,6 +183,7 @@ function choice(id,label,active,click){
 }
 function extra(){
  $('experiment-controls').replaceChildren();
+ if(lab==='packets')for(const [id,label] of [['whole','分けない'],['split','分ける（パケット）']])choice('pack-'+id,label,packetMode===id,()=>{if(packetMode===id)return;packetMode=id;syncExtras('pack-'+id);zero();});
  if(lab==='stream'){
   choice('fast-net','回線：速い',!slowLine,()=>{slowLine=false;syncExtras('fast-net');zero();});
   choice('slow-net','回線：遅い',slowLine,()=>{slowLine=true;syncExtras('slow-net');zero();});
@@ -200,7 +216,7 @@ function select(id){
 $('play').onclick=()=>{if(running){stop();paint();return;}if(elapsed>=limit())elapsed=0;running=true;last=performance.now();paint();token=requestAnimationFrame(tick);};
 $('step').onclick=()=>{
  stop();
- const times=lab==='packets'?[.1,.7,1.62,2.57,3.52,4.47,5.42,6.37,packLimit]:lab==='address'?[.4,1.1,1.8,ipLimit]:[];
+ const times=lab==='packets'?(packetMode==='whole'?[.5,3,5.5,6,7,8]:[.5,1,2,3,4,5,6,7,8]):lab==='address'?[.4,1.1,1.8,ipLimit]:[];
  elapsed=Math.min(limit(),times.find(t=>t>elapsed+.001)??elapsed+1);
  paint();
 };
