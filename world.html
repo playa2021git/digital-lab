@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>世界のつながり・写真のGPS｜DIGITAL LAB</title>
+<style>
+:root{color-scheme:dark;--bg:#091421;--panel:#101f30;--line:#34536e;--ink:#f0f7ff;--muted:#bdcfe1;--mint:#72f2ce;--amber:#ffd486;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#173651,var(--bg) 65%);color:var(--ink)}header,main{max-width:1050px;margin:auto;padding-inline:clamp(14px,3.5vw,32px)}header{padding-block:13px;display:flex;gap:9px 18px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.65rem);line-height:1.25}h2{font-size:clamp(1.35rem,3vw,1.9rem)}main{padding-bottom:35px}.eyebrow{font-size:.75rem;color:var(--mint);letter-spacing:.14em;font-weight:850}.dim,small{color:var(--muted)}.intro p:last-child{margin-top:5px}a{color:var(--mint);text-underline-offset:.19em}button,select,input{font:inherit;color:inherit}button,select,.file-trigger{border:1px solid var(--line);border-radius:9px;background:#19334b;color:var(--ink);padding:.52em .75em;min-height:44px;font-weight:650}button,.file-trigger{cursor:pointer}button[aria-pressed=true],.primary{background:var(--mint);color:#081b22;border-color:var(--mint);font-weight:800}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #ffda8f;outline-offset:3px}[hidden]{display:none!important}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 11px;margin-block:10px}.card{margin-top:16px;border:1px solid var(--line);border-radius:17px;background:var(--panel);padding:clamp(12px,2.6vw,22px);scroll-margin-top:12px}svg.diagram{width:100%;height:auto;display:block;max-height:435px;background:#081828;border-radius:12px;border:1px solid #2b455b}svg text{font-family:system-ui,sans-serif;fill:#eff8ff;font-weight:750;paint-order:stroke;stroke:#081828;stroke-width:3.5px;stroke-linejoin:round}svg .route{stroke-dasharray:6 7;animation:travel .75s linear infinite}@keyframes travel{to{stroke-dashoffset:-13}}@media(prefers-reduced-motion:reduce){svg .route{animation:none}}
+#route-path{overflow-wrap:anywhere;font-weight:750;color:var(--mint)}#world-status{margin-top:8px;font-weight:700}details{margin-top:11px;color:var(--muted)}summary{cursor:pointer;color:var(--ink)}details p{margin-top:6px}.photo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px;align-items:start}.photo-preview,.result{padding:12px;border-radius:12px;background:#081828;border:1px solid var(--line)}.photo-preview img{display:block;max-width:100%;max-height:230px;margin:auto;border-radius:8px;object-fit:contain}.photo-preview p{margin-top:5px;overflow-wrap:anywhere}.result p{overflow-wrap:anywhere}.coords{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin-block:8px}.coords dt{color:var(--muted)}.coords dd{margin:0;font-family:ui-monospace,monospace;font-weight:750;overflow-wrap:anywhere}.result a{display:inline-block;margin-top:8px}.stamp{display:inline-block;margin:5px 0 0;color:var(--amber);font-size:.86rem}#gps-status{font-weight:750}.file-trigger{display:inline-flex;align-items:center;position:relative;overflow:hidden}.file-trigger input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.file-trigger:focus-within{outline:3px solid #ffda8f}
+@media(max-width:620px){:root{font-size:14px}.photo-layout{grid-template-columns:1fr}.bar button{flex:0 1 auto}}
+</style>
+<script src="./vendor/exifr-full-7.1.3.umd.js" defer></script>
+<script src="./js/world-lab.js" defer></script>
+</head>
+<body>
+<header><a href="./index.html">DIGITAL LAB</a><a href="./network.html">← 通信編</a><a href="./routing.html">迂回・実測トレースルート</a></header>
+<main>
+<div class="intro"><p class="eyebrow">NETWORK &amp; PRIVACY LAB</p><h1>世界のつながりと、写真に残る場所</h1><p class="dim">通信の行き先を追いかけ、写真の見た目には映らないデータも確かめよう。</p><nav class="bar" aria-label="実験へ移動"><a href="#world">07 世界のネットワーク ↓</a><a href="#photo">08 写真のGPS ↓</a></nav></div>
+<section id="world" class="card" aria-labelledby="world-title">
+<p class="eyebrow">07 / INTERNET</p><h2 id="world-title">教室の先に、世界がつながる</h2>
+<p class="dim">まず範囲を広げよう。「世界」で行き先を選ぶと、パケットが通る道の一例を追える。</p>
+<div class="bar" aria-label="見る範囲"><button type="button" data-scale="local" aria-pressed="true">1 教室</button><button type="button" data-scale="region" aria-pressed="false">2 地域・国内</button><button type="button" data-scale="world" aria-pressed="false">3 世界</button></div>
+<svg id="net-diagram" class="diagram" viewBox="0 0 760 360" role="img" aria-label="教室・地域・世界のネットワークの模式図"></svg>
+<div id="world-controls" class="bar" hidden><label for="place">日本から送る先：</label><select id="place"><option value="sf">北米（米国西海岸）</option><option value="fra">ヨーロッパ（ドイツ）</option><option value="syd">オセアニア（豪州）</option><option value="sao">南米（ブラジル）</option><option value="jnb">アフリカ（南アフリカ）</option></select><button type="button" id="hop" class="primary">次の中継へ</button><button type="button" id="replay">▶ 自動で追う</button></div>
+<p id="world-status" role="status"></p><p id="route-path"></p>
+<p class="stamp">地図・回線・経路は学習用の模式図。実際のケーブルや現在の通信経路を示すものではありません。</p>
+<details><summary>インターネットは、ネットワークの集まり</summary><p>教室のWi-Fiは学校内のネットワーク。そこから接続事業者などのネットワークへつながり、事業者同士の相互接続や海底ケーブルなどを通じて、別の地域や国へ届きます。行き先が海外のサービスでも、近くのサーバーからデータが届くことがあります。</p><p><a href="./routing.html">実際に観測された中継を見る</a> ／ <a href="https://www.internetsociety.org/internet/who-makes-it-work/">インターネットを支えるしくみ（Internet Society）</a></p></details>
+</section>
+<section id="photo" class="card" aria-labelledby="photo-title">
+<p class="eyebrow">08 / PHOTO GPS</p><h2 id="photo-title">同じ写真に見える。では、場所までわかる？</h2>
+<p class="dim">「GPSあり」と「GPSなし」の教材画像を比べてみよう。見た目は同じでも、ファイルの中身は違う。</p>
+<div class="bar" aria-label="画像を選ぶ">
+<button type="button" id="sample-on" class="primary">教材画像・GPSあり</button><button type="button" id="sample-off">教材画像・GPSなし</button>
+<label class="file-trigger">自分の端末で写真を選ぶ<input id="picture" type="file" aria-label="写真ファイルを選ぶ（端末内で読み取り）" accept="image/jpeg,image/png,image/heic,image/heif,image/tiff,.jpg,.jpeg,.png,.heic,.heif,.tif,.tiff"></label><button type="button" id="clear-photo" hidden>写真を閉じる</button>
+</div>
+<div class="photo-layout"><div class="photo-preview"><img id="preview" alt="" hidden><p id="photo-name" class="dim">教材画像から始められます。</p></div>
+<div class="result"><p id="gps-status" role="status">画像を選ぶと、ファイル内のExif GPSを確認します。</p>
+<dl id="coordinates" class="coords" hidden><dt>緯度</dt><dd id="lat"></dd><dt>経度</dt><dd id="lon"></dd></dl>
+<p id="gps-detail" class="dim"></p><a id="map-out" target="_blank" rel="noopener noreferrer" hidden>外部地図で位置を見る ↗</a><p id="map-note" class="dim" hidden><small>このリンクを押したときだけ、座標が外部地図に渡ります。</small></p></div></div>
+<p class="stamp">写真は端末内だけで読み取ります。写真・座標をこのサイトへ送信したり保存したりしません。</p>
+<details><summary>元の写真ファイルから調べるコツ</summary><p>自分で撮った写真や、許可を得た写真のオリジナルを選びます。JPEG・PNG・HEIC/HEIF・TIFFのExif GPSが対象です。一部の形式はブラウザーで画像を表示できなくても、位置情報は読み取れる場合があります。スクリーンショットや、SNSなどを経由した画像では、元の撮影場所の情報が残っていないことがあります。</p><p>座標は保存された値です。小数が細かくても、その精度で撮影場所が確定するわけではありません。測位誤差や編集もあり、記録されていない座標はこの方法では復元できません。</p><p><a href="https://www.cipa.jp/std/documents/e/DC-X010-2017.pdf#page=23">ExifのGPS項目（CIPA）</a> ／ <a href="./vendor/exifr-LICENSE.txt">Exif読み取りライブラリのライセンス</a></p></details>
+</section>
+<noscript>実験を動かすにはJavaScriptが必要です。</noscript>
+</main></body></html>
